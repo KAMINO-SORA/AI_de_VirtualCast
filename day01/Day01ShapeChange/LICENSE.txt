@@ -1,0 +1,49 @@
+LICENSE / ライセンス
+====================
+
+「AIを使ってVirtualCastを使いこなす Advent Calendar 2026」1日目の配布物です。
+作者：はふり
+
+■ このフォルダの中身とライセンス
+
+- コード・Lua・プロンプト（main.lua、CLAUDE.md、docs/vci-knowledge.md）
+  MIT-0（MIT No Attribution）
+  https://opensource.org/license/MIT-0
+
+- VCI・3Dモデル・画像（Day01ShapeChange.vci）
+  CC0 1.0（パブリック・ドメイン提供）
+  https://creativecommons.org/publicdomain/zero/1.0/deed.ja
+
+- 記事の文章（Qiitaの記事本文）
+  このフォルダには含まれません。記事の文章の転載はご遠慮ください（やり方はどんどん真似してください！）
+
+自由にコピー・改造・再配布して使ってください（連絡は不要です）。
+商用利用も可能です。著作権表示を残す必要もありません。
+
+■ ご注意
+
+- はふりに権利がある範囲でのライセンスです。
+- 記事中で使っている他の方のモデル・素材・音源などは、それぞれの規約に従ってください。
+- VirtualCastToolKit（VCTK）・UniVCI・UniVRM など、公式のツールはこの配布物に含めていません。
+  公式ページから各自で入手してください：https://developer.virtualcast.jp/vctk/
+- 「VirtualCast」などの名前やロゴの使用を許可するものではありません。
+- はふりが推奨・関与しているかのような表示はご遠慮ください。
+- 内容は無保証です。使用によって生じたいかなる損害についても、はふりは責任を負いません。
+
+----------------------------------------
+MIT No Attribution（MIT-0）全文
+
+Copyright (c) 2026 はふり
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
