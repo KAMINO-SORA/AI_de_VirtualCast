@@ -12,9 +12,11 @@ Qiitaのアドベントカレンダー「[AIを使ってVirtualCastを使いこ�
 |---|---|---|---|
 | 1日目 | [day01](day01) | 【TODO：記事のリンク】 | USEすると形が変わるVCI（Day01ShapeChange.vci）、main.lua、基盤のCLAUDE.md・docs/vci-knowledge.md |
 | 2日目 | [day02](day02) | 【TODO：記事のリンク】 | 目にやさしい「おちつきランプ」のVCI（Day02CalmLamp.vci）、main.lua、知識ファイルのルールを足したCLAUDE.md、docs/vci-knowledge.md（VirtualCastToolKit v1.6.0 版）、4つの知識ファイル（docs/knowledge/） |
+| 3日目 | [day03](day03) | 【TODO：記事のリンク】 | 水やりで育って実がなる「そだつ木」のVCI（Day03GrowingTree.vci）、main.lua、Unityで組み立てるスクリプト（Day03GrowingTreeBuilder.cs）、仕様書（docs/specs/growing-tree.md） |
 
 - それぞれのフォルダに、zip（まとめてダウンロードする用）と、zipを展開したもの（ブラウザで読む用）を置いています
 - AIの結果が記事と違ってうまくいかないときは、ここのファイルを使って記事の続きを進めてください
+- 3日目の仕様書（docs/specs/growing-tree.md）は、Claudeの質問が記事と違ってうまく進まないときに、自分の VCI_Projects/docs/specs/ に置いて使えます
 - 2日目の知識ファイル（docs/knowledge/）は、はふりがClaudeに調べてまとめてもらったものです。内容は無保証です。法律などの判断が必要なときは、元の資料や専門家に確認してください
 
 ## ライセンス
