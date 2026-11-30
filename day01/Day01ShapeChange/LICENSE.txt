@@ -2,7 +2,7 @@ LICENSE / ライセンス
 ====================
 
 「AIを使ってVirtualCastを使いこなす Advent Calendar 2026」1日目の配布物です。
-作者：はふり
+作者：かみのそら
 
 ■ このフォルダの中身とライセンス
 
@@ -22,18 +22,18 @@ LICENSE / ライセンス
 
 ■ ご注意
 
-- はふりに権利がある範囲でのライセンスです。
+- かみのそらに権利がある範囲でのライセンスです。
 - 記事中で使っている他の方のモデル・素材・音源などは、それぞれの規約に従ってください。
 - VirtualCastToolKit（VCTK）・UniVCI・UniVRM など、公式のツールはこの配布物に含めていません。
   公式ページから各自で入手してください：https://developer.virtualcast.jp/vctk/
 - 「VirtualCast」などの名前やロゴの使用を許可するものではありません。
-- はふりが推奨・関与しているかのような表示はご遠慮ください。
-- 内容は無保証です。使用によって生じたいかなる損害についても、はふりは責任を負いません。
+- かみのそらが推奨・関与しているかのような表示はご遠慮ください。
+- 内容は無保証です。使用によって生じたいかなる損害についても、かみのそらは責任を負いません。
 
 ----------------------------------------
 MIT No Attribution（MIT-0）全文
 
-Copyright (c) 2026 はふり
+Copyright (c) 2026 かみのそら
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this
 software and associated documentation files (the "Software"), to deal in the Software

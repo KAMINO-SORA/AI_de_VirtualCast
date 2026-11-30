@@ -93,7 +93,7 @@ public static class Day03GrowingTreeBuilder
         vciObject.Meta = new VCIMeta
         {
             title = "Day03GrowingTree",
-            author = "はふり",
+            author = "かみのそら",
             version = "0.5",
             description = "じょうろで水をあげると、芽から大きな木まで5段階で育ちます。育つときは、ポロンと音が鳴って、まわりがキラキラします。大きな木には緑の宝石の実がなり、さらに水をあげると色が変わって熟します。熟した実はもいだり、引き寄せたりして持てます。木の近くで、じょうろを持ったまま「使う」ボタンを押してください。",
             modelDataLicenseType = VciMetaLicenseType.CC0,

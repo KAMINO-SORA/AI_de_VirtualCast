@@ -2,7 +2,7 @@ LICENSE / ライセンス
 ====================
 
 「AIを使ってVirtualCastを使いこなす Advent Calendar 2026」2日目の配布物です。
-作者：はふり
+作者：かみのそら
 
 ■ このフォルダの中身
 
@@ -13,7 +13,7 @@ LICENSE / ライセンス
 - main.lua …… おちつきランプのスクリプト（完成版）
 - Day02CalmLamp.vci …… おちつきランプのVCI（完成版）
 
-CLAUDE.md と docs/ を自分の VCI_Projects フォルダにコピーすれば、3日目以降を、はふりと同じ前提で進められます。
+CLAUDE.md と docs/ を自分の VCI_Projects フォルダにコピーすれば、3日目以降を、かみのそらと同じ前提で進められます。
 
 ■ ライセンス
 
@@ -34,8 +34,8 @@ CLAUDE.md と docs/ を自分の VCI_Projects フォルダにコピーすれば�
 
 ■ ご注意
 
-- はふりに権利がある範囲でのライセンスです。
-- docs/vci-knowledge.md と docs/knowledge/ の4つの知識ファイルは、はふりがClaudeに調べてまとめてもらったものです。
+- かみのそらに権利がある範囲でのライセンスです。
+- docs/vci-knowledge.md と docs/knowledge/ の4つの知識ファイルは、かみのそらがClaudeに調べてまとめてもらったものです。
   内容は無保証で、まちがいや古い情報がふくまれているかもしれません。
   法律などの判断が必要なときは、それぞれの出典（元の資料）や専門家に確認してください。
   知識ファイルの中で紹介している元の資料（Webページ・論文・本など）の著作権は、それぞれの作者・発行元にあります。
@@ -43,13 +43,13 @@ CLAUDE.md と docs/ を自分の VCI_Projects フォルダにコピーすれば�
 - VirtualCastToolKit（VCTK）・UniVCI・UniVRM など、公式のツールはこの配布物に含めていません。
   公式ページから各自で入手してください：https://developer.virtualcast.jp/vctk/
 - 「VirtualCast」などの名前やロゴの使用を許可するものではありません。
-- はふりが推奨・関与しているかのような表示はご遠慮ください。
-- 内容は無保証です。使用によって生じたいかなる損害についても、はふりは責任を負いません。
+- かみのそらが推奨・関与しているかのような表示はご遠慮ください。
+- 内容は無保証です。使用によって生じたいかなる損害についても、かみのそらは責任を負いません。
 
 ----------------------------------------
 MIT No Attribution（MIT-0）全文
 
-Copyright (c) 2026 はふり
+Copyright (c) 2026 かみのそら
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this
 software and associated documentation files (the "Software"), to deal in the Software
