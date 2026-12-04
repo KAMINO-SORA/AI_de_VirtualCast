@@ -1,0 +1,85 @@
+LICENSE / ライセンス
+====================
+
+「AIを使ってVirtualCastを使いこなす Advent Calendar 2026」5日目の配布物です。
+作者：かみのそら
+
+4日目の「みんなでそだつ木」の見た目を上げたもの（version 1.2）です。
+Unityのプロジェクトのフォルダ名は、4日目と同じ Day04SharedTree のままです。
+
+■ このフォルダの中身
+
+- Day04SharedTree.vci …… 「みんなでそだつ木」のVCI（見た目を上げた完成版・version 1.2）
+- main.lua …… 「みんなでそだつ木」のスクリプト（蝶のキラキラ・実の大きさを直したもの）
+- Day04SharedTreeBuilder.cs …… Unityで組み立てて書き出すスクリプト（Claude Codeが作ったもの）
+- Day04SharedTreeShot.cs …… Unityの中で確認用の写真を撮るスクリプト（Claude Codeが作ったもの）
+- Blender/ …… Blenderで木・実・じょうろ・土の形とテクスチャを作るスクリプト（export_models.py）と、完成イメージの画像を作るスクリプト（preview_scene.py）
+- Models/・Textures/ …… Blenderのスクリプトで作った形（JSON）とテクスチャ（PNG）。Blenderがなくても、これを使えば組み立てられます
+- Effects/ButterflyBlue/ …… 蝶のキラキラ（Effekseer の公式サンプル。下の「他の方の素材」）
+- preview/ …… 作る前にClaudeに作ってもらった完成イメージの画像（Blenderで作ったもの）
+- store-text.md …… VirtualCastのストアに載せる説明文
+- docs/specs/shared-tree.md …… 仕様書（SPEC）。5日目の作業は「6回目：見た目を上げる」
+- docs/vci-knowledge.md …… VCIの作り方の知識ファイル（5日目に、VRで見せる文字・Effekseer・Blenderの形の入れ方などを書き足したもの）
+- CLAUDE.md …… Claude Codeへの基本の指示（4日目のあとに「7. VRで確かめるときのルール」を足したもの）
+- check/ …… 蝶のキラキラがVirtualCastで動くかを確かめるための小さなVCI「Day04EffectCheck」（Day04EffectCheck.vci・main.lua・Day04EffectCheckBuilder.cs）
+
+■ ライセンス
+
+- コード・Lua・プロンプト・仕様書・説明文・知識ファイル・Blenderのスクリプト
+  （main.lua、*.cs、Blender/*.py、check/main.lua、check/*.cs、store-text.md、docs/、CLAUDE.md）
+  MIT-0（MIT No Attribution）
+  https://opensource.org/license/MIT-0
+
+- VCI・3Dモデル・テクスチャ・音・画像（*.vci、Models/、Textures/、preview/）
+  CC0 1.0（パブリック・ドメイン提供）
+  https://creativecommons.org/publicdomain/zero/1.0/deed.ja
+  ※ VCIの中のライセンス設定も、Model Data License・Script License の両方とも CC0 です
+
+- 記事の文章（Qiitaの記事本文）
+  このフォルダには含まれません。記事の文章の転載はご遠慮ください（やり方はどんどん真似してください！）
+
+自由にコピー・改造・再配布して使ってください（連絡は不要です）。
+商用利用も可能です。著作権表示を残す必要もありません。
+
+■ 他の方の素材
+
+- 蝶のキラキラ（Effects/ButterflyBlue/、VCIの中にも入っています）
+  Effekseer 公式サンプル「HATO-Springhascome」の Butterfliesflutter / aoi-chou
+  作った人：HATO さん
+  https://effekseer.github.io/en/contributes/HATO01/index.html
+  ライセンス：Effekseer 公式サイトのサンプル一覧（https://effekseer.github.io/en/contribute.html）の「Sample Effects」（CC-0 で配布）の欄に入っているものです（2026年12月5日に確認）。作品のページと zip には、ライセンスの記載はありませんでした。
+  一覧に「Effekseer と投稿者の名前を書いてもらえるとありがたい」とあるので、使うときは「Effekseer / HATO」と書いてください。
+  ファイルは、配布されたものを編集せずに使っています。
+
+- それ以外の形・色・テクスチャ・音は、すべてこのアイテムのために作りました。
+
+■ ご注意
+
+- かみのそらに権利がある範囲でのライセンスです。
+- VCIストレージ（保存場所）は、アップロードしたVCIごとに分かれています。自分でアップロードした木は、自分でアップロードした木どうしでつながります。かみのそらが公開している木（商品ページから取得したもの）とはつながりません。
+- 収穫の数やランキングは遊びの記録です。正確さは保証しません。
+- docs/ の中で紹介している公式ドキュメントなどの著作権は、それぞれの発行元にあります。
+- VirtualCastToolKit（VCTK）・UniVCI・UniVRM・TextMesh Pro・Effekseer のUnity用の部品・Blender など、公式のツールはこの配布物に含めていません。
+  VirtualCastToolKit：https://developer.virtualcast.jp/vctk/
+  Blender：https://www.blender.org/download/
+- 「VirtualCast」などの名前やロゴの使用を許可するものではありません。
+- かみのそらが推奨・関与しているかのような表示はご遠慮ください。
+- 内容は無保証です。使用によって生じたいかなる損害についても、かみのそらは責任を負いません。
+
+----------------------------------------
+MIT No Attribution（MIT-0）全文
+
+Copyright (c) 2026 かみのそら
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

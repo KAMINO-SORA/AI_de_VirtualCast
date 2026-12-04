@@ -14,11 +14,13 @@ Qiitaのアドベントカレンダー「[AIを使ってVirtualCastを使いこ�
 | 2日目 | [day02](day02) | 【TODO：記事のリンク】 | 目にやさしい「おちつきランプ」のVCI（Day02CalmLamp.vci）、main.lua、知識ファイルのルールを足したCLAUDE.md、docs/vci-knowledge.md（VirtualCastToolKit v1.6.0 版）、4つの知識ファイル（docs/knowledge/） |
 | 3日目 | [day03](day03) | 【TODO：記事のリンク】 | 水やりで育って実がなる「そだつ木」のVCI（Day03GrowingTree.vci）、main.lua、Unityで組み立てるスクリプト（Day03GrowingTreeBuilder.cs）、仕様書（docs/specs/growing-tree.md） |
 | 4日目 | [day04](day04) | 【TODO：記事のリンク】 | ほかのルームの人とも育てられる「みんなでそだつ木」のVCI（Day04SharedTree.vci）、main.lua、Unityで組み立てるスクリプト（Day04SharedTreeBuilder.cs）、仕様書（docs/specs/shared-tree.md）、ストアの説明文（store-text.md）、4日目までに書き足したCLAUDE.md・docs/vci-knowledge.md、確かめるための小さなVCI（check/Day04Check） |
+| 5日目 | [day05](day05) | 【TODO：記事のリンク】 | 4日目の木の見た目を上げた「みんなでそだつ木」version 1.2（Day04SharedTree.vci）、main.lua、Unityで組み立てるスクリプト、Blenderで形とテクスチャを作るスクリプト（Blender/）、作った形とテクスチャ（Models/・Textures/）、蝶のキラキラ（Effekseer公式サンプル「HATO-Springhascome」、作者：HATOさん、CC0）、完成イメージの画像（preview/）、5日目までに書き足したCLAUDE.md・docs/vci-knowledge.md、キラキラを確かめる小さなVCI（check/Day04EffectCheck） |
 
 - それぞれのフォルダに、zip（まとめてダウンロードする用）と、zipを展開したもの（ブラウザで読む用）を置いています
 - AIの結果が記事と違ってうまくいかないときは、ここのファイルを使って記事の続きを進めてください
 - 3日目の仕様書（docs/specs/growing-tree.md）は、Claudeの質問が記事と違ってうまく進まないときに、自分の VCI_Projects/docs/specs/ に置いて使えます
-- 4日目の木は、VCIストレージ（保存場所）を使っています。保存場所はアップロードしたVCIごとに分かれているので、自分でアップロードした木どうしはつながりますが、かみのそらが公開している木とはつながりません
+- 4日目・5日目の木は、VCIストレージ（保存場所）を使っています。保存場所はアップロードしたVCIごとに分かれています。かみのそらの商品ページから取得した木どうしはつながります。自分でアップロードした木は、自分でアップロードした木どうしでつながります
+- 5日目の蝶のキラキラは、Effekseer 公式サンプル「HATO-Springhascome」（作者：HATOさん、CC0）を使っています。使うときは「Effekseer / HATO」と書いてください
 - 2日目の知識ファイル（docs/knowledge/）は、かみのそらがClaudeに調べてまとめてもらったものです。内容は無保証です。法律などの判断が必要なときは、元の資料や専門家に確認してください
 
 ## ライセンス
@@ -26,7 +28,7 @@ Qiitaのアドベントカレンダー「[AIを使ってVirtualCastを使いこ�
 それぞれのフォルダの `LICENSE.txt` に従います。
 
 - コード・Lua・プロンプト：[MIT-0](https://opensource.org/license/MIT-0)
-- VCI・3Dモデル・画像：[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.ja)
+- VCI・3Dモデル・画像（他の方の素材をのぞく）：[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.ja)
 
 自由にコピー・改造・再配布して使ってください（連絡は不要です）。
 VirtualCastToolKit・UniVCI・UniVRM はここには入っていません。[公式ページ](https://developer.virtualcast.jp/vctk/)から入手してください。
