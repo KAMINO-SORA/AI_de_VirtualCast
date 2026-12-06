@@ -1,0 +1,80 @@
+LICENSE / ライセンス
+====================
+
+「AIを使ってVirtualCastを使いこなす Advent Calendar 2026」6日目の配布物です。
+作者：かみのそら
+
+画像と文字を入れるだけで、イラスト展示会のVCIを作れて更新もできるHTMLです。
+Unity は使っていません。
+
+■ このフォルダの中身
+
+- make-exhibition-vci.html …… イラスト展示会のVCIを作るHTML（Claude Codeが作ったもの）。ダブルクリックでブラウザが開きます。インターネットには何も送りません
+- README.md …… 使い方・更新のしかた・作るときに決めたこと・VRで確かめたこと（Claude Codeが書いたもの）
+- docs/kit/day06/ …… 6日目のキット（記事の最初にダウンロードして使うもの。下の「キット」）
+  - illust-exhibition-spec.md …… 仕様書。【書きかえOK】のところを変えると、自分の展示会になります
+  - vci-from-browser.md …… 知識：ブラウザだけで VCI を組み立てる
+  - vci-storage-rating.md …… 知識：VCIストレージで、ルームをまたぐ評価・オーナー・位置を保存する
+  - examples/make-vci-example.html …… 試作（Test06Exhibition）で動いた例
+  - README.md …… キットの説明
+- docs/vci-knowledge.md …… VCIの作り方の知識ファイル（6日目のあとに、ライセンスの値の書き方・HTMLだけで作ったVCIのことなどを書き足したもの）
+- CLAUDE.md …… Claude Codeへの基本の指示（5日目から変えていません）
+
+■ キット（day06-kit.zip）
+
+day06-kit.zip は、docs/kit/day06/ と同じものです。
+zipを展開して、中の kit フォルダを、自分の VCI_Projects\docs\ の中にコピーしてください。
+キットには、CLAUDE.md や docs/vci-knowledge.md など、あなたが持っているファイルと同じ名前のファイルは入っていません。あなたのファイルは上書きされません。
+
+■ ライセンス
+
+- コード・Lua・プロンプト・仕様書・知識ファイル
+  （*.html、README.md、docs/、CLAUDE.md、HTMLの中の Lua）
+  MIT-0（MIT No Attribution）
+  https://opensource.org/license/MIT-0
+
+- このHTMLで作ったVCI
+  VCIの中に入る形・Lua はかみのそらが作ったもの（CC0 / MIT-0）ですが、
+  展示するイラストの権利は、それぞれのイラストの作者にあります。
+  VCIの「ライセンス」の欄は、HTMLで選べます（何も選ばなければ「再配布禁止」）。
+  ほかの人の絵を展示するときは、描いた人の許可をとり、選んだライセンスでよいかを確かめてください。
+
+- 記事の文章（Qiitaの記事本文）
+  このフォルダには含まれません。記事の文章の転載はご遠慮ください（やり方はどんどん真似してください！）
+
+自由にコピー・改造・再配布して使ってください（連絡は不要です）。
+商用利用も可能です。著作権表示を残す必要もありません。
+
+■ 他の方の素材
+
+- ありません。HTMLの中の「確かめ用のテスト画像」も、HTMLがその場で描いたものです。
+
+■ ご注意
+
+- かみのそらに権利がある範囲でのライセンスです。
+- VCIストレージ（保存場所）は、アップロードしたVCIごとに分かれています。評価・位置・オーナーを引きつぐには、同じアイテムのファイルを差しかえてください。
+- 確かめたのは1つのアカウント・1つのルームだけです（2026-12-06）。ほかの人が額縁を持てないこと、ルームをまたいだ評価の合計、本当の「1日」（日本時間の0時）の区切りは、まだ確かめていません。
+- 評価の数やランキングは遊びの記録です。正確さは保証しません。
+- 公開するVCIを作るときは、「5. 確かめるときの設定」のチェックを2つともオフにしてください。
+- docs/ の中で紹介している公式ドキュメントなどの著作権は、それぞれの発行元にあります。
+- 「VirtualCast」などの名前やロゴの使用を許可するものではありません。
+- かみのそらが推奨・関与しているかのような表示はご遠慮ください。
+- 内容は無保証です。使用によって生じたいかなる損害についても、かみのそらは責任を負いません。
+
+----------------------------------------
+MIT No Attribution（MIT-0）全文
+
+Copyright (c) 2026 かみのそら
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

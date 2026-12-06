@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<!--
+  イラスト展示会VCIをつくる HTML（Day06IllustExhibition）
+  作った日：2026-12-06
+  もとにしたもの：かみのそら「ブラウザだけで VCI を作る」キット（docs/kit/day06/、MIT-0）の examples/make-vci-example.html
+  仕様：docs/kit/day06/illust-exhibition-spec.md
+  このファイルは、インターネットにつながずに動きます。画像はブラウザの中だけで処理し、どこにも送りません。
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>イラスト展示会VCIをつくる</title>
+<style>
+  body { font-family: "Yu Gothic UI", "Meiryo", sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; color: #222; line-height: 1.6; }
+  h1 { font-size: 1.5em; margin-bottom: 0.2em; }
+  .note { color: #555; font-size: 0.95em; }
+  fieldset { border: 1px solid #ccc; border-radius: 8px; margin: 16px 0; padding: 12px 16px; }
+  legend { font-weight: bold; padding: 0 6px; }
+  label { display: block; margin: 6px 0; }
+  label.inline { display: inline-block; margin-right: 18px; }
+  input[type=text], textarea, select { box-sizing: border-box; padding: 6px; font-size: 1em; font-family: inherit; }
+  input[type=text], textarea { width: 100%; }
+  button { font-size: 1em; padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; margin: 4px 8px 4px 0; background: #e5e5e5; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  button.main { background: #1f6fb2; color: #fff; font-size: 1.1em; padding: 12px 22px; }
+  button.small { font-size: 0.9em; padding: 4px 10px; }
+  button.del { background: #f6d5d5; color: #a11; }
+  .status { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #f4f4f4; white-space: pre-wrap; }
+  .status.ok { background: #e3f6e6; }
+  .status.err { background: #fde3e3; }
+  .item { display: flex; gap: 14px; border: 1px solid #ddd; border-radius: 8px; padding: 10px; margin: 10px 0; background: #fafafa; }
+  .item .thumb { width: 150px; height: 150px; flex: none; background: #eee; display: flex; align-items: center; justify-content: center; border-radius: 6px; overflow: hidden; }
+  .item .thumb img { max-width: 100%; max-height: 100%; }
+  .item .fields { flex: 1; }
+  .item .no { font-weight: bold; color: #1f6fb2; }
+  .count { font-weight: bold; }
+  .hiddenItem { margin: 4px 0; }
+  .axes input { width: 260px; }
+</style>
+</head>
+<body>
+<h1>イラスト展示会VCIをつくる</h1>
+<p class="note">
+  画像と文字を入れて「VCIをダウンロード」を押すと、VirtualCast で使える <b>.vci</b> ファイルができます。Unity はいりません。<br>
+  インターネットには何も送りません（ブラウザの中だけで作ります）。<br>
+  <b>前に作った展示会を直すとき</b>は、先に「JSONを読み込む」で、前に保存した .json を入れてください。
+</p>
+
+<fieldset>
+  <legend>1. 展示会の情報</legend>
+  <label>タイトル（＝VCIの名前） <input type="text" id="title" value=""></label>
+  <label>主催者（＝VCIの作者名） <input type="text" id="organizer" value=""></label>
+  <label>説明（展示会のパネルと、VirtualCast のアイテムの説明に出ます） <textarea id="description" rows="4"></textarea></label>
+  <label class="inline">ライセンス
+    <select id="license">
+      <option value="redistribution_prohibited" selected>再配布禁止</option>
+      <option value="cc0">CC0（権利を主張しない）</option>
+      <option value="cc_by">CC BY（表示）</option>
+      <option value="cc_by_nc">CC BY-NC（表示・非営利）</option>
+      <option value="cc_by_sa">CC BY-SA（表示・継承）</option>
+      <option value="cc_by_nc_sa">CC BY-NC-SA（表示・非営利・継承）</option>
+      <option value="cc_by_nd">CC BY-ND（表示・改変禁止）</option>
+      <option value="cc_by_nc_nd">CC BY-NC-ND（表示・非営利・改変禁止）</option>
+      <option value="other">その他（URLで書く）</option>
+    </select>
+  </label>
+  <label class="inline">バージョン <input type="text" id="version" value="1.0" style="width:8em"></label>
+  <label id="licenseUrlBox" style="display:none">ライセンスの URL（「その他」のとき） <input type="text" id="licenseUrl" value=""></label>
+  <p class="note">ライセンスは、VCI のモデルとスクリプトの両方に同じものを入れます。展示するイラストの作者に、選んだライセンスでよいか確かめてください。</p>
+</fieldset>
+
+<fieldset class="axes">
+  <legend>2. 評価のしかた</legend>
+  <p class="note">「いいね」はいつもあります。ほかに、評価軸を3つまで書けます（空のものは使いません）。例：楽しそう・美しい・描いてみたい</p>
+  <label class="inline">評価軸1 <input type="text" id="axis0" value=""></label>
+  <label class="inline">評価軸2 <input type="text" id="axis1" value=""></label>
+  <label class="inline">評価軸3 <input type="text" id="axis2" value=""></label>
+</fieldset>
+
+<fieldset>
+  <legend>3. イラスト（<span class="count" id="itemCount">0</span> / <span id="itemMax">20</span> 枚）</legend>
+  <label>イラストを入れる（PNG・JPEG。いくつでも選べます） <input type="file" id="addFiles" accept="image/png,image/jpeg" multiple></label>
+  <button id="addTest" type="button" class="small">確かめ用のテスト画像を3枚入れる</button>
+  <button id="addTest20" type="button" class="small">確かめ用のテスト画像を20枚入れる</button>
+  <div id="items"></div>
+  <details id="hiddenBox" style="display:none">
+    <summary>しまったイラスト（<span id="hiddenCount">0</span> 枚）</summary>
+    <p class="note">しまったイラストは VCI に入りません。でも番号（No.）が残っているので、「展示にもどす」と、前の評価と位置も戻ります。</p>
+    <div id="hiddenItems"></div>
+  </details>
+</fieldset>
+
+<fieldset>
+  <legend>4. 画像の大きさ</legend>
+  <label class="inline">長い辺
+    <select id="side"><option>768</option><option selected>1024</option><option>1536</option><option>2048</option></select> ピクセル
+  </label>
+  <label class="inline">形式
+    <select id="format"><option value="jpeg" selected>JPEG 90%（小さい）</option><option value="png">PNG（大きい）</option></select>
+  </label>
+  <p class="note">おすすめは「1024・JPEG」です。大きくすると、ルームの全員のパソコンが使うメモリも増えます。</p>
+</fieldset>
+
+<fieldset>
+  <legend>5. 確かめるときの設定（公開するときは、どちらもオフ）</legend>
+  <label><input type="checkbox" id="debug"> Lua のデバッグを使えるようにする（Unity の「Script Enable Debugging」と同じ）</label>
+  <label><input type="checkbox" id="testLamps"> 確かめ用のランプを出す（説明パネルのうらに出ます。このときだけ「1日」が「5分」になります）</label>
+</fieldset>
+
+<button id="makeVci" type="button" class="main">VCIをダウンロード</button>
+<button id="saveJson" type="button">JSONをダウンロード</button>
+<button id="loadJsonBtn" type="button">JSONを読み込む</button>
+<input type="file" id="loadJson" accept=".json,application/json" style="display:none">
+<div class="status" id="status">タイトル・主催者を書いて、イラストを入れてください。</div>
+
+<!-- ===== VCI（GLB）を組み立てる部分。画面（DOM）は使わない ===== -->
+<script id="vci-builder">
+"use strict";
+// VCI は glTF 2.0 のバイナリ形式（GLB）に、VirtualCast 用の拡張（VCAST_vci_*）を足したもの。
+// 書き方は docs/kit/day06/vci-from-browser.md（UniVCI 0.45.3 が書き出した .vci に合わせたもの）。
+// 座標は glTF のまま（+Y が上）。見る人は +Z 側に立って -Z の方向を見る。
+var VciBuilder = (function () {
+  var GENERATOR = "IllustExhibition-HTML 1.0";
+
+  // 【書きかえOK】仕様書で決めたこと
+  var CONFIG = {
+    MAX_ITEMS: 20,          // イラストの最大の数
+    MAX_AXES: 3,            // 評価軸の最大の数（いいね のほか）
+    W_LIKE: 1,              // 点数：いいね の倍率
+    W_AXIS: 2,              // 点数：評価軸それぞれの倍率
+    DAY_OFFSET_HOURS: 9,    // 「1日」の区切り：日本時間の0時（世界時間＋9時間）
+    TEST_DAY_SECONDS: 300,  // 確かめ用ランプをオンにしたときの「1日」の長さ（5分）
+    RANK_COLORS: [[1.0, 0.78, 0.1], [0.82, 0.84, 0.88], [0.78, 0.46, 0.2]], // 金・銀・銅
+    BASE_COLOR: [0.36, 0.22, 0.12],  // ほかの額縁（茶色）
+    AXIS_COLORS: [[0.95, 0.35, 0.55], [0.3, 0.6, 1.0], [0.3, 0.8, 0.4], [1.0, 0.6, 0.2]], // いいね・軸1・軸2・軸3
+    COLS: 6                 // 初めてのルームで、横に並べる数
+  };
+
+  // 大きさ（メートル）
+  var PIC = 0.7;            // 絵の長い辺
+  var BORDER = 0.05;        // 額縁のふち
+  var FRAME_D = 0.04;       // 額縁の厚さ
+  var PLATE_W = 0.95, PLATE_D = 0.02;  // 額縁の下の板
+  var BAR_X0 = -0.19, BAR_MAX = 0.36, BAR_H = 0.035, BAR_D = 0.01;    // 棒グラフ
+  var BTN_W = 0.15, BTN_H = 0.055, BTN_D = 0.05, BTN_X = PLATE_W / 2 + 0.1; // 評価ボタン
+  var ROW_H = 0.07;         // 棒グラフ1行の高さ
+  var CENTER_Y = 1.6;       // 絵のまん中の高さ（VCI が出た場所から）
+  var STEP_X = 1.6, STEP_Z = 2.5; // 初めてのルームでの並べ方
+  var PANEL_W = 1.3, PANEL_H = 1.15, PANEL_D = 0.03, PANEL_Y = 1.5;
+
+  var LAMPS = [
+    "1 スクリプトが動いた", "2 オーナーを読めた（灰＝なし）", "3 オーナーを保存できた", "4 位置を読めた（灰＝なし）",
+    "5 位置に置き直せた", "6 位置を保存できた", "7 オーナーが額縁を持てた", "8 ほかの人は持てない＊",
+    "9 ボタンが戻った", "10 評価の数を読めた（灰＝なし）", "11 1票入った", "12 2回目を断れた",
+    "13 5分後にまた入った", "14 評価の数を保存できた", "15 全部のルームを読めた", "16 棒グラフと色が変わった"
+  ];
+
+  var LICENSES = ["redistribution_prohibited", "cc0", "cc_by", "cc_by_nc", "cc_by_sa", "cc_by_nc_sa", "cc_by_nd", "cc_by_nc_nd", "other"];
+
+  // ---- バイナリ（BIN）をためていく ----
+  function BinWriter() { this.parts = []; this.length = 0; this.views = []; }
+  BinWriter.prototype.add = function (bytes, target) {
+    var pad = (4 - (this.length % 4)) % 4;
+    if (pad) { this.parts.push(new Uint8Array(pad)); this.length += pad; }
+    var view = { buffer: 0, byteOffset: this.length, byteLength: bytes.byteLength };
+    if (target) view.target = target;
+    this.parts.push(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+    this.length += bytes.byteLength;
+    this.views.push(view);
+    return this.views.length - 1;
+  };
+  BinWriter.prototype.concat = function () {
+    var out = new Uint8Array(this.length), o = 0;
+    for (var i = 0; i < this.parts.length; i++) { out.set(this.parts[i], o); o += this.parts[i].byteLength; }
+    return out;
+  };
+
+  // ---- 形（メッシュ）のもと ----
+  function quadGeometry() { // 四角い板（1m×1m、+Z を向く）。v=0 が画像の上
+    return { pos: [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], nrm: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+      uv: [0, 1, 1, 1, 1, 0, 0, 0], idx: [0, 1, 2, 0, 2, 3] };
+  }
+  function cubeGeometry(shiftX) { // 箱（1m×1m×1m）。shiftX=0.5 で、左はしが原点（棒グラフ用）
+    var faces = [
+      [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]],
+      [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]],
+      [[0, 1, 0], [1, 0, 0], [0, 0, -1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]]
+    ];
+    var g = { pos: [], nrm: [], uv: [], idx: [] };
+    faces.forEach(function (f, fi) {
+      var n = f[0], u = f[1], v = f[2];
+      [[-1, -1, 0, 1], [1, -1, 1, 1], [1, 1, 1, 0], [-1, 1, 0, 0]].forEach(function (c) {
+        for (var k = 0; k < 3; k++) {
+          g.pos.push(0.5 * (n[k] + c[0] * u[k] + c[1] * v[k]) + (k === 0 ? (shiftX || 0) : 0));
+          g.nrm.push(n[k]);
+        }
+        g.uv.push(c[2], c[3]);
+      });
+      var b = fi * 4;
+      g.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    });
+    return g;
+  }
+
+  function utf8(s) { return new TextEncoder().encode(s); }
+
+  var ALIGN_CENTER = 514, ALIGN_LEFT = 513, ALIGN_TOP_LEFT = 257;
+
+  // ---- 文字（TextMeshPro）。UniVCI 0.45.3 が書き出すものと同じ項目 ----
+  function textNode(name, text, x, y, z, w, h, fontSize, alignment, rotateY180) {
+    var white = [1, 1, 1, 1];
+    var node = {
+      name: name, translation: [x, y, z],
+      extensions: {
+        VCAST_vci_rectTransform: { rectTransform: { anchoredPosition: [x, y], anchorMax: [0.5, 0.5], anchorMin: [0.5, 0.5], pivot: [0.5, 0.5], sizeDelta: [w, h] } },
+        VCAST_vci_text: { text: {
+          alignment: alignment, autoSize: false,
+          bottomLeftColor: white, bottomRightColor: white, topLeftColor: white, topRightColor: white,
+          characterSpacing: 0, color: white, enableVertexGradient: false, extraPadding: false,
+          fontFeatures: [1801810542], fontName: "Noto Sans CJK JP", fontSize: fontSize, fontStyle: 0,
+          lineSpacing: 0, margin: [0, 0, 0, 0], overflowMode: 0, paragraphSpacing: 0, richText: false,
+          text: text, textWrappingMode: 1, wordSpacing: 0
+        } }
+      }
+    };
+    if (rotateY180) node.rotation = [0, -1, 0, -4.371139e-8];
+    return node;
+  }
+
+  function unityMaterial(name) {
+    return { floatProperties: {}, keywordMap: {}, name: name, renderQueue: 2000, shader: "VRM_USE_GLTFSHADER", tagMap: {}, textureProperties: {}, vectorProperties: {} };
+  }
+
+  // Lua の文字（[=[ ... ]=] の形。中に閉じかっこがあれば = をふやす）
+  function luaStr(s) {
+    s = String(s).replace(/\r?\n/g, " ");
+    var eq = "";
+    while (s.indexOf("]" + eq + "]") >= 0 || s.charAt(s.length - 1) === "]") { eq += "="; if (eq.length > 10) { s = s.replace(/\]/g, "］"); break; } }
+    return "[" + eq + "[" + s + "]" + eq + "]";
+  }
+  function num(n) { return String(Math.round(n * 10000) / 10000); }
+  function colorLua(c) { return "Color.__new(" + c.map(num).join(", ") + ", 1)"; }
+
+  // ---- 組み立て本体 ----
+  // o = { title, version, organizer, description, license, licenseUrl, debug, test, axes: [名前...], createdAt,
+  //       items: [{ id, title, author, description, bytes, mimeType, width, height }] }
+  // 返すもの：{ bytes: Uint8Array（.vci）, lua: 文字 }
+  function build(o) {
+    if (!o.items.length) throw new Error("イラストを1枚以上入れてください");
+    if (o.items.length > CONFIG.MAX_ITEMS) throw new Error("イラストは " + CONFIG.MAX_ITEMS + " 枚までです");
+    if (LICENSES.indexOf(o.license) < 0) throw new Error("ライセンスの値がおかしいです：" + o.license);
+    var axisNames = ["いいね"].concat(o.axes.filter(function (a) { return a; }).slice(0, CONFIG.MAX_AXES));
+    var NK = axisNames.length;
+
+    var bin = new BinWriter();
+    var gltf = {
+      asset: { generator: GENERATOR, version: "2.0" },
+      scene: 0, scenes: [{ nodes: [] }],
+      nodes: [], meshes: [], materials: [], accessors: [], bufferViews: null, buffers: null,
+      images: [], textures: [], samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }],
+      extensionsUsed: ["VCAST_vci_embedded_script", "VCAST_vci_material_unity", "VCAST_vci_meta", "VCAST_vci_collider",
+        "VCAST_vci_item", "VCAST_vci_rigidbody", "VCAST_vci_rectTransform", "VCAST_vci_text"],
+      extensions: {}
+    };
+    var unityMats = [], matByName = {}, names = {};
+
+    function uniq(name) { if (names[name]) throw new Error("同じ名前が2回：" + name); names[name] = true; return name; }
+    function accessor(arr, type, isIndex) {
+      var typed = isIndex ? new Uint32Array(arr) : new Float32Array(arr);
+      var view = bin.add(new Uint8Array(typed.buffer), isIndex ? 34963 : 34962);
+      var comps = { SCALAR: 1, VEC2: 2, VEC3: 3 }[type];
+      gltf.accessors.push({ bufferView: view, byteOffset: 0, componentType: isIndex ? 5125 : 5126, count: arr.length / comps, normalized: false, type: type });
+      return gltf.accessors.length - 1;
+    }
+    function setMinMax(accIndex, arr) {
+      var mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+      for (var i = 0; i < arr.length; i += 3) for (var k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], arr[i + k]); mx[k] = Math.max(mx[k], arr[i + k]); }
+      gltf.accessors[accIndex].min = mn; gltf.accessors[accIndex].max = mx;
+    }
+    // 同じ名前のマテリアルは1つだけ作って使い回す
+    function material(name, color, textureIndex, roughness) {
+      if (matByName[name] !== undefined) return matByName[name];
+      var m = { alphaMode: "OPAQUE", doubleSided: false, name: name,
+        pbrMetallicRoughness: { baseColorFactor: color.length === 4 ? color : color.concat([1]), metallicFactor: 0, roughnessFactor: roughness === undefined ? 0.9 : roughness } };
+      if (textureIndex !== undefined) m.pbrMetallicRoughness.baseColorTexture = { index: textureIndex, texCoord: 0 };
+      gltf.materials.push(m);
+      unityMats.push(unityMaterial(name));
+      matByName[name] = gltf.materials.length - 1;
+      return matByName[name];
+    }
+    function mesh(name, geom, mat) { // 形ごとに別の accessor を作る（使い回さない）
+      var p = accessor(geom.pos, "VEC3"), n = accessor(geom.nrm, "VEC3"), t = accessor(geom.uv, "VEC2"), i = accessor(geom.idx, "SCALAR", true);
+      setMinMax(p, geom.pos);
+      gltf.meshes.push({ name: name, primitives: [{ attributes: { POSITION: p, NORMAL: n, TEXCOORD_0: t }, indices: i, material: mat, mode: 4 }] });
+      return gltf.meshes.length - 1;
+    }
+    // parent が undefined なら、いちばん上（SubItem）
+    function addNode(node, parent) {
+      uniq(node.name);
+      gltf.nodes.push(node);
+      var idx = gltf.nodes.length - 1;
+      if (parent === undefined) gltf.scenes[0].nodes.push(idx);
+      else { if (!gltf.nodes[parent].children) gltf.nodes[parent].children = []; gltf.nodes[parent].children.push(idx); }
+      return idx;
+    }
+    function box(name, mat, parent, x, y, z, sx, sy, sz, geom) {
+      return addNode({ name: name, mesh: mesh(name, geom || cubeGeometry(), mat), translation: [x, y, z], scale: [sx, sy, sz] }, parent);
+    }
+    function text(parent, name, s, x, y, z, w, h, size, align, back) {
+      return addNode(textNode(uniq2(name), s, x, y, z, w, h, size, align, back), parent);
+    }
+    function uniq2(name) { return name; } // addNode で調べる
+    // 手に持てる部品（SubItem）
+    function subItem(name, pos, colliderCenter, colliderSize, attractable) {
+      return addNode({
+        name: name, translation: pos,
+        extensions: {
+          VCAST_vci_collider: { colliders: [{ center: colliderCenter, isTrigger: false, layer: "default", shape: colliderSize, type: "box" }] },
+          VCAST_vci_item: { attractable: attractable, attractableDistance: 20, grabbable: true, groupId: 0, isVisibleToCamera: true,
+            key: Math.floor(Math.random() * 2000000000), scalable: false, uniformScaling: false },
+          VCAST_vci_rigidbody: { rigidbodies: [{ angularDrag: 0.05, collisionDetection: "discrete", drag: 0,
+            freezePositionX: false, freezePositionY: false, freezePositionZ: false, freezeRotationX: false, freezeRotationY: false, freezeRotationZ: false,
+            interpolate: "none", isKinematic: true, mass: 1, useGravity: false }] }
+        }
+      });
+    }
+
+    var plateMat = material("PlateMat", [0.04, 0.045, 0.08]);
+    var panelMat = material("PanelMat", [0.03, 0.04, 0.1]);
+    var axisMats = axisNames.map(function (_, k) { return material("AxisMat" + k, CONFIG.AXIS_COLORS[k], undefined, 0.6); });
+
+    // ===== 額縁 =====
+    var n = o.items.length, ncol = Math.min(CONFIG.COLS, n);
+    var btnInfo = []; // Lua に渡す：額縁ごとのボタンの位置
+    o.items.forEach(function (it, i) {
+      var id = it.id;
+      var col = i % CONFIG.COLS, row = Math.floor(i / CONFIG.COLS);
+      var fx = (col - (ncol - 1) / 2) * STEP_X, fz = -row * STEP_Z;
+
+      var aspect = it.width / it.height;
+      var pw = aspect >= 1 ? PIC : PIC * aspect, ph = aspect >= 1 ? PIC / aspect : PIC;
+      var fw = pw + 2 * BORDER, fh = ph + 2 * BORDER;
+
+      // 下の板の中身（上から順に並べる）
+      var plateTop = -fh / 2 - 0.03, y = plateTop - 0.03;
+      var rows = {};
+      rows.title = y - 0.04; y -= 0.08;
+      rows.author = y - 0.0275; y -= 0.055;
+      if (it.description) { rows.desc = y - 0.065; y -= 0.13; }
+      rows.bars = [];
+      for (var k = 0; k < NK; k++) { rows.bars.push(y - ROW_H / 2); y -= ROW_H; }
+      rows.msg = y - 0.035; y -= 0.07;
+      y -= 0.02;
+      var plateBottom = y, plateH = plateTop - plateBottom;
+      var top = fh / 2, colW = Math.max(fw, PLATE_W);
+
+      var f = subItem("Frame" + id, [fx, CENTER_Y, fz], [0, (top + plateBottom) / 2, 0], [colW, top - plateBottom, 0.06], false);
+      var fmat = material("FrameMat" + id, CONFIG.BASE_COLOR, undefined, 0.7);
+      box("Border" + id, fmat, f, 0, 0, 0, fw, fh, FRAME_D);
+      var view = bin.add(it.bytes);
+      gltf.images.push({ name: "Pic" + id, bufferView: view, mimeType: it.mimeType });
+      gltf.textures.push({ sampler: 0, source: gltf.images.length - 1 });
+      var pmat = material("PicMat" + id, [1, 1, 1], gltf.textures.length - 1, 1);
+      addNode({ name: "Pic" + id, mesh: mesh("Pic" + id, quadGeometry(), pmat), translation: [0, 0, FRAME_D / 2 + 0.002], scale: [pw, ph, 1] }, f);
+
+      box("Plate" + id, plateMat, f, 0, (plateTop + plateBottom) / 2, 0, PLATE_W, plateH, PLATE_D);
+      var tz = PLATE_D / 2 + 0.006, lx = -PLATE_W / 2 + 0.03, tw = PLATE_W - 0.06;
+      text(f, "Title" + id, it.title, 0, rows.title, tz, tw, 0.08, 0.3, ALIGN_CENTER);
+      text(f, "Author" + id, "作：" + it.author, 0, rows.author, tz, tw, 0.055, 0.22, ALIGN_CENTER);
+      if (it.description) text(f, "Desc" + id, it.description, 0, rows.desc, tz, tw, 0.13, 0.17, ALIGN_TOP_LEFT);
+      var btns = [];
+      for (k = 0; k < NK; k++) {
+        var ry = rows.bars[k];
+        text(f, "Label" + id + "_" + k, axisNames[k], lx + 0.12, ry, tz, 0.24, ROW_H, 0.2, ALIGN_LEFT);
+        // 棒（左はしが原点。Lua で長さを変える）
+        addNode({ name: "Bar" + id + "_" + k, mesh: mesh("Bar" + id + "_" + k, cubeGeometry(0.5), axisMats[k]),
+          translation: [BAR_X0, ry, PLATE_D / 2 + 0.005], scale: [0.002, BAR_H, BAR_D] }, f);
+        text(f, "Cnt" + id + "_" + k, "0", 0.18 + 0.07, ry, tz, 0.14, ROW_H, 0.22, ALIGN_LEFT);
+        btns.push({ x: BTN_X, y: ry });
+      }
+      text(f, "Msg" + id, "", 0, rows.msg, tz, tw, 0.07, 0.17, ALIGN_CENTER);
+
+      // 評価ボタン（それぞれが手に持てる部品。持って USE すると1票。手を離すと額縁の右に戻る）
+      for (k = 0; k < NK; k++) {
+        var b = subItem("Btn" + id + "_" + k, [fx + BTN_X, CENTER_Y + rows.bars[k], fz], [0, 0, 0], [BTN_W, BTN_H, BTN_D], true);
+        box("BtnBox" + id + "_" + k, axisMats[k], b, 0, 0, 0, BTN_W, BTN_H, BTN_D);
+        text(b, "BtnLabel" + id + "_" + k, "＋1", 0, 0, BTN_D / 2 + 0.006, BTN_W, BTN_H, 0.24, ALIGN_CENTER);
+      }
+      btnInfo.push({ id: id, btns: btns });
+    });
+
+    // ===== 説明パネル =====
+    var panelX = (0 - (ncol - 1) / 2) * STEP_X - STEP_X / 2 - PANEL_W / 2 - 0.1;
+    var p = subItem("Panel", [panelX, PANEL_Y, 0], [0, 0, 0], [PANEL_W, PANEL_H, 0.06], false);
+    box("PanelBoard", panelMat, p, 0, 0, 0, PANEL_W, PANEL_H, PANEL_D);
+    var fz2 = PANEL_D / 2 + 0.006, pw2 = PANEL_W - 0.1;
+    text(p, "PanelTitle", o.title, 0, 0.49, fz2, pw2, 0.1, 0.42, ALIGN_CENTER);
+    text(p, "PanelOrganizer", "主催：" + o.organizer, 0, 0.405, fz2, pw2, 0.06, 0.22, ALIGN_CENTER);
+    text(p, "PanelDesc", o.description || "", 0, 0.16, fz2, pw2, 0.42, 0.2, ALIGN_TOP_LEFT);
+    var howto = "額縁の右の「＋1」ボタンを手に持って「使う」と、1票入ります。評価：" + axisNames.join("・") +
+      "。同じ絵の同じ評価は、1日1回（日本時間の0時に戻ります）。上位3つの額縁が、金・銀・銅になります。";
+    text(p, "PanelHowto", howto, 0, -0.15, fz2, pw2, 0.15, 0.17, ALIGN_TOP_LEFT);
+    text(p, "PanelOwner", "オーナー：（読み込み中）", 0, -0.3, fz2, pw2, 0.07, 0.19, ALIGN_LEFT);
+    text(p, "PanelInfo", "", 0, -0.44, fz2, pw2, 0.15, 0.16, ALIGN_TOP_LEFT);
+
+    var bz = -(PANEL_D / 2 + 0.006);
+    if (o.test) {
+      text(p, "LampHead", "確かめ用ランプ（緑＝OK・赤＝だめ・黄＝途中・灰＝まだ）", 0, 0.5, bz, pw2, 0.08, 0.2, ALIGN_CENTER, true);
+      LAMPS.forEach(function (label, i) {
+        var col = Math.floor(i / 8), row = i % 8;
+        var lxp = col === 0 ? 0.6 : -0.02, ly = 0.4 - row * 0.08, lw = 0.5;
+        var lm = material("Lamp" + (i + 1) + "Mat", [0.35, 0.35, 0.35], undefined, 0.5);
+        box("Lamp" + (i + 1), lm, p, lxp, ly, -(PANEL_D / 2 + 0.02), 0.055, 0.055, 0.04);
+        text(p, "LampLabel" + (i + 1), label, lxp - 0.05 - lw / 2, ly, bz, lw, 0.07, 0.18, ALIGN_LEFT, true);
+      });
+      text(p, "LampStatus", "（Lua が動くと、ここに文字が入ります）", 0, -0.36, bz, pw2, 0.36, 0.15, ALIGN_TOP_LEFT, true);
+    } else {
+      text(p, "PanelBack", o.title, 0, 0, bz, pw2, 0.3, 0.42, ALIGN_CENTER, true);
+    }
+
+    // ===== Lua =====
+    var lua = makeLua({
+      createdAt: o.createdAt || "", test: !!o.test, axisNames: axisNames, btnInfo: btnInfo
+    });
+    var luaView = bin.add(utf8(lua));
+    gltf.extensions.VCAST_vci_embedded_script = { entryPoint: 0, scripts: [{ mimeType: "application/x-lua", name: "main", source: luaView, targetEngine: "moonSharp" }] };
+    gltf.extensions.VCAST_vci_material_unity = { materials: unityMats };
+    var meta = {
+      author: o.organizer, description: o.description || "", exporterVCIVersion: "UniVCI-0.45",
+      modelDataLicenseType: o.license, scriptEnableDebugging: !!o.debug, scriptLicenseType: o.license, scriptWriteProtected: false,
+      specVersion: "0.45", thumbnail: -1, title: o.title, version: o.version
+    };
+    if (o.license === "other") { meta.modelDataOtherLicenseUrl = o.licenseUrl || ""; meta.scriptOtherLicenseUrl = o.licenseUrl || ""; }
+    gltf.extensions.VCAST_vci_meta = meta;
+
+    var binBytes = bin.concat();
+    gltf.bufferViews = bin.views;
+    gltf.buffers = [{ byteLength: binBytes.byteLength }];
+    return { bytes: packGlb(gltf, binBytes), lua: lua };
+  }
+
+  // ---- GLB にまとめる ----
+  function packGlb(gltf, binBytes) {
+    var json = utf8(JSON.stringify(gltf));
+    var jsonPad = (4 - (json.byteLength % 4)) % 4, binPad = (4 - (binBytes.byteLength % 4)) % 4;
+    var jsonLen = json.byteLength + jsonPad, binLen = binBytes.byteLength + binPad;
+    var total = 12 + 8 + jsonLen + 8 + binLen;
+    var out = new Uint8Array(total), dv = new DataView(out.buffer);
+    dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true);
+    dv.setUint32(12, jsonLen, true); dv.setUint32(16, 0x4E4F534A, true);
+    out.set(json, 20);
+    for (var i = 0; i < jsonPad; i++) out[20 + json.byteLength + i] = 0x20;
+    var b = 20 + jsonLen;
+    dv.setUint32(b, binLen, true); dv.setUint32(b + 4, 0x004E4942, true);
+    out.set(binBytes, b + 8);
+    return out;
+  }
+
+  // ---- Lua ----
+  function makeLua(info) {
+    var ids = info.btnInfo.map(function (f) { return f.id; });
+    var btnLua = info.btnInfo.map(function (f) {
+      return "    [" + f.id + "] = { " + f.btns.map(function (b) { return "{ x = " + num(b.x) + ", y = " + num(b.y) + " }"; }).join(", ") + " },";
+    }).join("\n");
+    var TEST = info.test ? "true" : "false";
+    var DAY_LEN = info.test ? CONFIG.TEST_DAY_SECONDS : 86400;
+    var DAY_OFFSET = info.test ? 0 : CONFIG.DAY_OFFSET_HOURS * 3600;
+    return String.raw`-- イラスト展示会 VCI（HTML「make-exhibition-vci.html」で作った）
+-- 作った日時：${info.createdAt}
+--
+-- しくみ（くわしくは Day06IllustExhibition/README.md）
+--   ・VCIストレージを読む・書くのは、VCI 全体の所有者のパソコン（update()）だけ
+--   ・読んだ結果は同期変数（vci.state）に入れて、全員が同じものを見る
+--   ・ほかの人の操作（評価）は、その人ごとの同期変数に「やってほしいこと」を書き、所有者のパソコンが保存する
+--   ・ストレージの key（roomHash＝ルームキーから作った8文字。ルームキーそのものは保存しない）
+--       "owner"..roomHash : オーナー           「プレイヤーID<タブ>名前」
+--       "pos"..roomHash   : 置いた位置         「p:x,y,z,向き;ID:x,y,z,向き;...」
+--       "cnt"..roomHash   : このルームの評価の数（タグ "cnt"）「ID:いいね,軸1,軸2,軸3;...」
+--       "u"..人の記号     : その人が今日評価したもの「日の番号;ID.軸,ID.軸,...」
+
+-- ===== 設定（HTML が入れた） =====
+local TEST = ${TEST}          -- 確かめ用ランプを出すか（このときは「1日」＝${DAY_LEN}秒）
+local DAY_LEN = ${DAY_LEN}
+local DAY_OFFSET = ${DAY_OFFSET}
+local W_LIKE = ${CONFIG.W_LIKE}
+local W_AXIS = ${CONFIG.W_AXIS}
+local NK = ${info.axisNames.length}            -- 評価の数（いいね＋評価軸）
+local AXIS_NAMES = { ${info.axisNames.map(luaStr).join(", ")} }
+local IDS = { ${ids.join(", ")} }
+local BTN = {   -- 額縁から見た、評価ボタンの位置（glTF の向き。x の向きは動いてから決める）
+${btnLua}
+}
+local BAR_MAX = ${num(BAR_MAX)}
+local BAR_H = ${num(BAR_H)}
+local BAR_D = ${num(BAR_D)}
+local BAR_X0 = ${num(BAR_X0)}
+local RANK_COLORS = { ${CONFIG.RANK_COLORS.map(colorLua).join(", ")} }
+local BASE_COLOR = ${colorLua(CONFIG.BASE_COLOR)}
+local LAMP_COUNT = ${LAMPS.length}
+
+local GRAY = Color.__new(0.35, 0.35, 0.35, 1)
+local YELLOW = Color.__new(1, 0.85, 0, 1)
+local RED = Color.__new(1, 0.1, 0.1, 1)
+local GREEN = Color.__new(0.1, 0.85, 0.2, 1)
+local RETRY = 10            -- 失敗したら、何秒後にやり直すか
+local WAIT_LIMIT = 30       -- 返事がこの秒数だけ来なければ、やり直せるようにする
+local FAIL_RED = 3          -- 読み込みにこの回数失敗したら、ランプを赤にする
+local OTHERS_INTERVAL = 20  -- ほかのルームの評価を読みに行く間かく（秒）
+local CNT_SAVE_INTERVAL = 5 -- このルームの評価の数を保存する間かく（秒）
+local POS_SAVE_DELAY = 1.5  -- 手を離してから、位置を保存するまで（秒）
+local VALUE_MAX = 1000      -- ストレージの値の最大（1KiB より少し小さく）
+local MSG_TIME = 6          -- 額縁の下のお知らせを出しておく秒数
+
+-- ===== 小さな道具 =====
+local function safe(f)
+    local ok, v = pcall(f)
+    if ok then return v end
+    return nil
+end
+local atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
+
+-- 前に出した文字・色をおぼえて、変わったときだけ書きかえる（自分の画面だけ）
+local shown = {}
+local function showText(name, s)
+    if shown[name] ~= s then shown[name] = s; vci.assets.SetText(name, s) end
+end
+local function showColor(matName, c, key)
+    if shown[matName] ~= key then shown[matName] = key; vci.assets.material.SetColor(matName, c) end
+end
+local function showLamp(n, c, key)
+    if TEST then showColor("Lamp" .. n .. "Mat", c, key) end
+end
+
+-- 文字から8文字の記号（16進数）を作る
+local function hash8(s, seed, mul)
+    local h = seed
+    for i = 1, #s do h = (h * mul + string.byte(s, i)) % 4294967296 end
+    local hex, out = "0123456789abcdef", ""
+    for _ = 1, 8 do
+        local d = h % 16
+        out = string.sub(hex, d + 1, d + 1) .. out
+        h = math.floor(h / 16)
+    end
+    return out
+end
+-- プレイヤーの記号（16文字。ちがう計算を2つつなげて、ほかの人と同じになりにくくする）
+local function playerHash(id)
+    return hash8(id, 5381, 33) .. hash8(id, 7, 31)
+end
+
+local function okResult(r)
+    return safe(function() return r.isSuccess end) == true
+end
+local function isErr(r, name)
+    local et = safe(function() return r.errorType end)
+    local v = safe(function() return vci.storage.errorTypes[name] end)
+    return et ~= nil and v ~= nil and et == v
+end
+local function errorText(r)
+    return tostring(safe(function() return r.errorType end)) .. " " .. tostring(safe(function() return r.errorMessage end))
+end
+local function setErr(where, r)
+    vci.state.Set("lastErr", where .. "：" .. errorText(r))
+end
+
+local function todayNum()
+    return math.floor((os.time() + DAY_OFFSET) / DAY_LEN)
+end
+
+-- ===== ルームと保存の key =====
+local isRoom = safe(function() return vci.vc.GetSpaceType() == ExportVcSpaceType.Room end) == true
+local roomHash = nil
+if isRoom then
+    local k = safe(function() return vci.vc.room.GetRoomKey() end)
+    if k ~= nil and k ~= "" then roomHash = hash8(tostring(k), 5381, 33) end
+end
+local OWNER_KEY, POS_KEY, CNT_KEY = nil, nil, nil
+if roomHash ~= nil then
+    OWNER_KEY = "owner" .. roomHash
+    POS_KEY = "pos" .. roomHash
+    CNT_KEY = "cnt" .. roomHash
+end
+local CNT_TAG = "cnt"
+
+-- このパソコンのプレイヤー（ルームでだけ取れる）
+local me = nil
+local function getMe()
+    if me ~= nil then return me end
+    local p = safe(function() return vci.vc.room.GetLocalPlayer() end)
+    if p ~= nil then
+        local id = safe(function() return p.GetId() end)
+        local name = safe(function() return p.GetName() end)
+        if id ~= nil then me = { id = tostring(id), name = tostring(name or "名前不明"), h = playerHash(tostring(id)) } end
+    end
+    return me
+end
+local function isOwnerMe()
+    local m = getMe()
+    local ownerId = vci.state.Get("ownerId")
+    return m ~= nil and ownerId ~= nil and ownerId ~= "" and m.id == ownerId
+end
+
+-- ===== 部品 =====
+local panelT = vci.assets.GetTransform("Panel")
+local frames, frameById, btnByName, validId = {}, {}, {}, {}
+for _, id in ipairs(IDS) do
+    local f = { id = id, name = "Frame" .. id, t = vci.assets.GetTransform("Frame" .. id), bars = {}, btns = {} }
+    for k = 1, NK do
+        f.bars[k] = vci.assets.GetTransform("Bar" .. id .. "_" .. (k - 1))
+        local b = { name = "Btn" .. id .. "_" .. (k - 1), frame = f, k = k - 1, off = BTN[id][k] }
+        b.t = vci.assets.GetTransform(b.name)
+        f.btns[k] = b
+        btnByName[b.name] = b
+    end
+    table.insert(frames, f)
+    frameById[id] = f
+    validId[id] = true
+end
+local function isMovable(name)
+    return name == "Panel" or string.match(name, "^Frame%d+$") ~= nil
+end
+
+-- 額縁から見た位置を、ルームの位置にする（sx：glTF と Unity で x の向きが逆なら -1）
+local sx = 1
+local function frameLocalToWorld(t, x, y, z)
+    local p = t.GetPosition()
+    local r = t.GetNormalizedRight()
+    local u = t.GetNormalizedUp()
+    local fw = t.GetNormalizedForward()
+    return Vector3.__new(
+        p.x + r.x * x + u.x * y + fw.x * z,
+        p.y + r.y * x + u.y * y + fw.y * z,
+        p.z + r.z * x + u.z * y + fw.z * z)
+end
+local function dist2(a, b)
+    local dx, dy, dz = a.x - b.x, a.y - b.y, a.z - b.z
+    return dx * dx + dy * dy + dz * dz
+end
+
+-- 位置と向き（Y軸のまわりの角度だけ）
+local function readPose(t)
+    local p = t.GetPosition()
+    local f = t.GetNormalizedForward()
+    return { x = p.x, y = p.y, z = p.z, a = math.deg(atan2(f.x, f.z)) }
+end
+local function applyPose(t, ps)
+    t.SetPosition(Vector3.__new(ps.x, ps.y, ps.z))
+    local q = safe(function() return Quaternion.Euler(0, ps.a, 0) end)
+    if q ~= nil then t.SetRotation(q) end
+end
+
+-- ===== 保存の形 =====
+-- 位置 "p:x,y,z,a;3:x,y,z,a"
+local function parsePos(s)
+    local m = {}
+    if type(s) ~= "string" then return m end
+    for part in string.gmatch(s, "[^;]+") do
+        local key, x, y, z, a = string.match(part, "^(%w+):([-%d%.]+),([-%d%.]+),([-%d%.]+),([-%d%.]+)$")
+        if key ~= nil then
+            m[key] = { x = tonumber(x), y = tonumber(y), z = tonumber(z), a = tonumber(a) }
+            if m[key].x == nil or m[key].y == nil or m[key].z == nil or m[key].a == nil then m[key] = nil end
+        end
+    end
+    return m
+end
+local function serPos(m)
+    local function one(key, ps)
+        return key .. ":" .. string.format("%.2f", ps.x) .. "," .. string.format("%.2f", ps.y) .. "," ..
+            string.format("%.2f", ps.z) .. "," .. string.format("%d", math.floor(ps.a + 0.5))
+    end
+    local cur, old = {}, {}
+    if m["p"] ~= nil then table.insert(cur, one("p", m["p"])) end
+    for _, id in ipairs(IDS) do
+        if m[tostring(id)] ~= nil then table.insert(cur, one(tostring(id), m[tostring(id)])) end
+    end
+    local oldIds = {}
+    for key, _ in pairs(m) do
+        local n = tonumber(key)
+        if n ~= nil and not validId[n] then table.insert(oldIds, n) end
+    end
+    table.sort(oldIds)
+    for _, n in ipairs(oldIds) do table.insert(old, one(tostring(n), m[tostring(n)])) end
+    -- 長すぎるときは、今の VCI に入っていないイラストの位置を、番号の小さいほうから消す
+    local s = table.concat(cur, ";")
+    local rest = table.concat(old, ";")
+    while #old > 0 and #s + 1 + #rest > VALUE_MAX do
+        table.remove(old, 1)
+        rest = table.concat(old, ";")
+    end
+    if #old > 0 then s = s .. ";" .. rest end
+    return s
+end
+
+-- 評価の数 "3:12,0,4,1;5:0,0,0,0"（いつも4つ）
+local function parseCnt(s)
+    local m = {}
+    if type(s) ~= "string" then return m end
+    for part in string.gmatch(s, "[^;]+") do
+        local id, rest = string.match(part, "^(%d+):(.*)$")
+        if id ~= nil then
+            local arr, i = { 0, 0, 0, 0 }, 1
+            for nn in string.gmatch(rest, "[^,]+") do
+                if i <= 4 then arr[i] = tonumber(nn) or 0 end
+                i = i + 1
+            end
+            m[tonumber(id)] = arr
+        end
+    end
+    return m
+end
+local function serCnt(m, trim)
+    local all = {}
+    for id, _ in pairs(m) do table.insert(all, id) end
+    table.sort(all)
+    local function one(id)
+        local a = m[id]
+        return id .. ":" .. a[1] .. "," .. a[2] .. "," .. a[3] .. "," .. a[4]
+    end
+    local parts = {}
+    for _, id in ipairs(all) do table.insert(parts, one(id)) end
+    local s = table.concat(parts, ";")
+    if trim then
+        -- 長すぎるときは、今の VCI に入っていないイラストの数を、番号の小さいほうから消す
+        local i = 1
+        while #s > VALUE_MAX and i <= #all do
+            if not validId[all[i]] then
+                m[all[i]] = nil
+                parts = {}
+                for _, id in ipairs(all) do if m[id] ~= nil then table.insert(parts, one(id)) end end
+                s = table.concat(parts, ";")
+            end
+            i = i + 1
+        end
+    end
+    return s
+end
+
+-- 人ごとの記録 "20793;3.0,3.2,5.1"
+local function parseUser(v)
+    local set = {}
+    if type(v) ~= "string" then return nil, set end
+    local d, rest = string.match(v, "^(%d+);?(.*)$")
+    if rest ~= nil then
+        for e in string.gmatch(rest, "[^,]+") do set[e] = true end
+    end
+    return tonumber(d), set
+end
+
+-- 評価のお願い "連番.ID.軸,連番.ID.軸"
+local function parseQueue(q, done)
+    local list = {}
+    if type(q) ~= "string" then return list end
+    for e in string.gmatch(q, "[^,]+") do
+        local s, f, k = string.match(e, "^(%d+)%.(%d+)%.(%d+)$")
+        s, f, k = tonumber(s), tonumber(f), tonumber(k)
+        if s ~= nil and f ~= nil and k ~= nil and s > done then
+            table.insert(list, { s = s, f = f, k = k })
+        end
+    end
+    return list
+end
+
+-- =====================================================================
+-- ストレージ（VCI 全体の所有者のパソコンだけ。update() から呼ぶ）
+-- =====================================================================
+
+-- ----- オーナー（キットの「4.」と同じやり方） -----
+local own = { loading = false, loadAt = 0, nextLoad = 0, saving = false, saveAt = 0, nextSave = 0 }
+local function ownerTick(now)
+    if own.loading and now - own.loadAt > WAIT_LIMIT then own.loading = false end
+    if own.saving and now - own.saveAt > WAIT_LIMIT then own.saving = false end
+    if vci.state.Get("ownLoad") == nil and not own.loading and now >= own.nextLoad then
+        own.loading = true
+        own.loadAt = now
+        vci.storage.Get(OWNER_KEY, function(r, v)
+            own.loading = false
+            if okResult(r) then
+                local p = (type(v) == "string") and string.find(v, "\t", 1, true) or nil
+                if p ~= nil and p > 1 then
+                    vci.state.Set("ownerName", string.sub(v, p + 1))
+                    vci.state.Set("ownerId", string.sub(v, 1, p - 1))
+                    vci.state.Set("ownSave", "ok")
+                    vci.state.Set("ownLoad", "found")
+                else
+                    vci.state.Set("ownLoad", "broken") -- 上書きしないよう、登録させない
+                end
+            elseif isErr(r, "KeyNotFound") then
+                vci.state.Set("ownLoad", "none")
+            else
+                vci.state.Set("ownLoadFails", (vci.state.Get("ownLoadFails") or 0) + 1)
+                setErr("オーナーの読み込み", r)
+                own.nextLoad = os.clock() + RETRY
+            end
+        end)
+    end
+    local s = vci.state.Get("ownSave")
+    if (s == "pending" or s == "fail") and not own.saving and now >= own.nextSave then
+        own.saving = true
+        own.saveAt = now
+        local value = tostring(vci.state.Get("ownerId")) .. "\t" .. tostring(vci.state.Get("ownerName") or "")
+        vci.storage.Set(OWNER_KEY, value, function(r)
+            own.saving = false
+            if okResult(r) then
+                vci.state.Set("ownSave", "ok")
+            else
+                setErr("オーナーの保存", r)
+                vci.state.Set("ownSave", "fail")
+                own.nextSave = os.clock() + RETRY
+            end
+        end)
+    end
+end
+
+-- ----- 置いた位置 -----
+local pos = { loading = false, loadAt = 0, nextLoad = 0, saving = false, saveAt = 0, nextSave = 0, seenReq = nil, reqAt = 0 }
+local function posTick(now)
+    if pos.loading and now - pos.loadAt > WAIT_LIMIT then pos.loading = false end
+    if pos.saving and now - pos.saveAt > WAIT_LIMIT then pos.saving = false end
+    if vci.state.Get("posLoad") == nil then
+        if not pos.loading and now >= pos.nextLoad then
+            pos.loading = true
+            pos.loadAt = now
+            vci.storage.Get(POS_KEY, function(r, v)
+                pos.loading = false
+                if okResult(r) then
+                    vci.state.Set("posAll", tostring(v))
+                    vci.state.Set("posGen", (vci.state.Get("posGen") or 0) + 1)
+                    vci.state.Set("posLoad", "found")
+                elseif isErr(r, "KeyNotFound") then
+                    vci.state.Set("posAll", "")
+                    vci.state.Set("posLoad", "none")
+                else
+                    vci.state.Set("posLoadFails", (vci.state.Get("posLoadFails") or 0) + 1)
+                    setErr("位置の読み込み", r)
+                    pos.nextLoad = os.clock() + RETRY
+                end
+            end)
+        end
+        return
+    end
+    -- オーナーが額縁やパネルを動かしたら（posReq が増えたら）、少し待ってから保存する
+    local req = vci.state.Get("posReq") or 0
+    if req == (vci.state.Get("posDone") or 0) then return end
+    if pos.seenReq ~= req then pos.seenReq = req; pos.reqAt = now end
+    if pos.saving or now - pos.reqAt < POS_SAVE_DELAY or now < pos.nextSave then return end
+    local m = parsePos(vci.state.Get("posAll"))
+    m["p"] = readPose(panelT)
+    for _, f in ipairs(frames) do m[tostring(f.id)] = readPose(f.t) end
+    local value = serPos(m)
+    pos.saving = true
+    pos.saveAt = now
+    vci.state.Set("posSave", "pending")
+    vci.storage.Set(POS_KEY, value, function(r)
+        pos.saving = false
+        if okResult(r) then
+            vci.state.Set("posAll", value)
+            vci.state.Set("posDone", req)
+            vci.state.Set("posSave", "ok")
+        else
+            setErr("位置の保存", r)
+            vci.state.Set("posSave", "fail")
+            if isErr(r, "ExceededStorageCapacity") then vci.state.Set("full", true) end
+            pos.nextSave = os.clock() + RETRY
+        end
+    end)
+end
+
+-- ----- このルームの評価の数 -----
+local cnt = { loading = false, loadAt = 0, nextLoad = 0, saving = false, saveAt = 0, nextSave = 0, savedRev = nil }
+local function cntLoaded()
+    local s = vci.state.Get("cntLoad")
+    return s == "found" or s == "none"
+end
+local function cntTick(now)
+    if cnt.loading and now - cnt.loadAt > WAIT_LIMIT then cnt.loading = false end
+    if cnt.saving and now - cnt.saveAt > WAIT_LIMIT then cnt.saving = false end
+    if vci.state.Get("cntLoad") == nil then
+        if not cnt.loading and now >= cnt.nextLoad then
+            cnt.loading = true
+            cnt.loadAt = now
+            vci.storage.Get(CNT_KEY, function(r, v)
+                cnt.loading = false
+                if okResult(r) then
+                    vci.state.Set("roomCnt", tostring(v))
+                    cnt.savedRev = vci.state.Get("cntRev") or 0
+                    vci.state.Set("cntLoad", "found")
+                elseif isErr(r, "KeyNotFound") then
+                    vci.state.Set("roomCnt", "")
+                    cnt.savedRev = vci.state.Get("cntRev") or 0
+                    vci.state.Set("cntLoad", "none")
+                else
+                    vci.state.Set("cntLoadFails", (vci.state.Get("cntLoadFails") or 0) + 1)
+                    setErr("評価の数の読み込み", r)
+                    cnt.nextLoad = os.clock() + RETRY
+                end
+            end)
+        end
+        return
+    end
+    local rev = vci.state.Get("cntRev") or 0
+    if cnt.savedRev == rev or cnt.saving or now < cnt.nextSave then return end
+    local value = vci.state.Get("roomCnt") or ""
+    if value == "" then cnt.savedRev = rev; return end
+    cnt.saving = true
+    cnt.saveAt = now
+    cnt.nextSave = now + CNT_SAVE_INTERVAL
+    vci.storage.SetWithTag(CNT_KEY, value, CNT_TAG, function(r)
+        cnt.saving = false
+        if okResult(r) then
+            cnt.savedRev = rev
+            vci.state.Set("cntSave", "ok")
+        else
+            setErr("評価の数の保存", r)
+            vci.state.Set("cntSave", "fail")
+            if isErr(r, "ExceededStorageCapacity") then vci.state.Set("full", true) end
+            cnt.nextSave = os.clock() + RETRY
+        end
+    end)
+end
+
+-- ----- ほかのルームの評価の数（全部のルームを読んで、このルーム以外を足す） -----
+local oth = { reading = false, at = 0, nextRead = 0 }
+local function othersTick(now)
+    if not cntLoaded() then return end
+    if oth.reading and now - oth.at > WAIT_LIMIT then oth.reading = false end
+    if oth.reading or now < oth.nextRead then return end
+    oth.reading = true
+    oth.at = now
+    oth.nextRead = now + OTHERS_INTERVAL
+    vci.storage.GetValuesFromTag(CNT_TAG, function(r, list)
+        oth.reading = false
+        if okResult(r) or isErr(r, "TagNotFound") then
+            local sum, rooms = {}, 0
+            if list ~= nil then
+                for _, kv in ipairs(list) do
+                    local key = tostring(safe(function() return kv.key end))
+                    if key ~= CNT_KEY then
+                        rooms = rooms + 1
+                        local m = parseCnt(safe(function() return kv.value end))
+                        for id, a in pairs(m) do
+                            local s = sum[id] or { 0, 0, 0, 0 }
+                            for i = 1, 4 do s[i] = s[i] + a[i] end
+                            sum[id] = s
+                        end
+                    end
+                end
+            end
+            vci.state.Set("othCnt", serCnt(sum, false))
+            vci.state.Set("othRooms", rooms)
+            vci.state.Set("othRead", "ok")
+        else
+            setErr("ほかのルームの読み込み", r)
+            vci.state.Set("othRead", "fail")
+            oth.nextRead = os.clock() + RETRY
+        end
+    end)
+end
+
+-- ----- 評価を受け付ける -----
+local userBusy = {}   -- 人の記号 → 始めた時刻
+local nextVoteScan = 0
+
+local function addCounts(okList)
+    local m = parseCnt(vci.state.Get("roomCnt"))
+    for _, e in ipairs(okList) do
+        local a = m[e.f] or { 0, 0, 0, 0 }
+        a[e.k + 1] = a[e.k + 1] + 1
+        m[e.f] = a
+    end
+    vci.state.Set("roomCnt", serCnt(m, true))
+    vci.state.Set("cntRev", (vci.state.Get("cntRev") or 0) + 1)
+end
+
+local function finishUser(h, list)
+    local maxS, parts = 0, {}
+    for _, e in ipairs(list) do
+        if e.s > maxS then maxS = e.s end
+        table.insert(parts, e.s .. ":" .. e.f .. ":" .. e.k .. ":" .. (e.res or "fail"))
+    end
+    vci.state.Set("vr_" .. h, table.concat(parts, ","))
+    vci.state.Set("vd_" .. h, maxS)
+    userBusy[h] = nil
+end
+
+local function startUser(h, list, now)
+    userBusy[h] = now
+    if vci.state.Get("full") then
+        for _, e in ipairs(list) do e.res = "full" end
+        finishUser(h, list)
+        return
+    end
+    vci.storage.Get("u" .. h, function(r, v)
+        if not (okResult(r) or isErr(r, "KeyNotFound")) then
+            -- 読めないときは評価しない（数がずれないように）
+            setErr("人の記録の読み込み", r)
+            for _, e in ipairs(list) do e.res = "fail" end
+            finishUser(h, list)
+            return
+        end
+        local today = todayNum()
+        local day, old = nil, {}
+        if okResult(r) then day, old = parseUser(v) end
+        local cur = {}
+        if day == today then cur = old end
+        local okList, again = {}, false
+        for _, e in ipairs(list) do
+            local key = e.f .. "." .. e.k
+            if not validId[e.f] or e.k < 0 or e.k >= NK then
+                e.res = "bad"
+            elseif cur[key] then
+                e.res = "already"
+                vci.state.Set("lampAlready", true)
+            else
+                cur[key] = true
+                e.res = "ok"
+                table.insert(okList, e)
+                if day ~= nil and day ~= today and old[key] then again = true end
+            end
+        end
+        if #okList == 0 then finishUser(h, list); return end
+        local keys = {}
+        for key, _ in pairs(cur) do table.insert(keys, key) end
+        local value = today .. ";" .. table.concat(keys, ",")
+        vci.storage.Set("u" .. h, value, function(r2)
+            if okResult(r2) then
+                addCounts(okList)
+                vci.state.Set("lampVoteOk", true)
+                if again then vci.state.Set("lampAgain", true) end
+            else
+                setErr("人の記録の保存", r2)
+                local full = isErr(r2, "ExceededStorageCapacity")
+                if full then vci.state.Set("full", true) end
+                for _, e in ipairs(okList) do
+                    if full then e.res = "full" else e.res = "fail" end
+                end
+            end
+            finishUser(h, list)
+        end)
+    end)
+end
+
+local function votesTick(now)
+    if not cntLoaded() or now < nextVoteScan then return end
+    nextVoteScan = now + 0.5
+    local players = safe(function() return vci.vc.room.GetAllPlayers() end)
+    if players == nil then return end
+    local ok = pcall(function()
+        for _, p in ipairs(players) do
+            local id = safe(function() return p.GetId() end)
+            if id ~= nil then
+                local h = playerHash(tostring(id))
+                local busy = userBusy[h]
+                if busy == nil or now - busy > WAIT_LIMIT then
+                    local q = vci.state.Get("vq_" .. h)
+                    if q ~= nil and q ~= "" then
+                        local list = parseQueue(q, vci.state.Get("vd_" .. h) or 0)
+                        if #list > 0 then startUser(h, list, now) end
+                    end
+                end
+            end
+        end
+    end)
+    if not ok then vci.state.Set("lastErr", "プレイヤーの一覧を読めませんでした") end
+end
+
+-- update は VCI 全体の所有者のパソコンだけで動く
+local noroomSet = false
+function update()
+    if roomHash == nil then
+        if not noroomSet then
+            noroomSet = true
+            if vci.state.Get("ownLoad") ~= "noroom" then vci.state.Set("ownLoad", "noroom") end
+            if vci.state.Get("posLoad") ~= "noroom" then vci.state.Set("posLoad", "noroom") end
+            if vci.state.Get("cntLoad") ~= "noroom" then vci.state.Set("cntLoad", "noroom") end
+        end
+        return
+    end
+    local now = os.clock()
+    ownerTick(now)
+    posTick(now)
+    cntTick(now)
+    othersTick(now)
+    votesTick(now)
+end
+
+-- =====================================================================
+-- 見た目（全員のパソコンで、それぞれ決める）
+-- =====================================================================
+local grabbing = {}         -- このパソコンで持っている部品
+local appliedGen = nil      -- 置き直した位置の番号
+local verifyAt, verifyList = nil, nil
+local nextSnap = 0
+local graphKey = nil
+local graphSeen = false
+local nextLook = 0
+local msgUntil = {}
+local panelMsg, panelMsgUntil = nil, 0
+local mySeq = nil
+local lastResult, shownSeq = nil, nil
+
+local function showMsg(id, s, now)
+    if frameById[id] == nil then return end
+    showText("Msg" .. id, s)
+    msgUntil[id] = (now or os.clock()) + MSG_TIME
+end
+local function setPanelMsg(s)
+    panelMsg = s
+    panelMsgUntil = os.clock() + MSG_TIME
+end
+
+-- 保存された位置に置き直す（その部品の所有権を持っているパソコンがする）
+local function applyPositions(now)
+    local gen = vci.state.Get("posGen")
+    if gen ~= nil and gen ~= appliedGen then
+        appliedGen = gen
+        local m = parsePos(vci.state.Get("posAll"))
+        verifyList = {}
+        local function one(key, t)
+            local ps = m[key]
+            if ps ~= nil and t.IsMine then
+                applyPose(t, ps)
+                table.insert(verifyList, { t = t, ps = ps })
+            end
+        end
+        one("p", panelT)
+        for _, f in ipairs(frames) do one(tostring(f.id), f.t) end
+        verifyAt = now + 1
+    end
+    if verifyAt ~= nil and now >= verifyAt then
+        verifyAt = nil
+        if #verifyList > 0 then
+            local good = true
+            for _, v in ipairs(verifyList) do
+                if dist2(v.t.GetPosition(), v.ps) > 0.0025 then good = false end
+            end
+            if good then vci.state.Set("lampPos", "ok") else vci.state.Set("lampPos", "ng") end
+        end
+    end
+end
+
+-- 評価ボタンを、額縁の右に戻す（そのボタンの所有権を持っているパソコンがする）
+local function btnHome(b)
+    return frameLocalToWorld(b.frame.t, b.off.x * sx, b.off.y, 0)
+end
+local function snapButtons(now)
+    if now < nextSnap then return end
+    nextSnap = now + 0.2
+    for _, f in ipairs(frames) do
+        local basis = nil   -- 額縁の位置と向き（1回だけ読む）
+        for _, b in ipairs(f.btns) do
+            if b.t.IsMine and not grabbing[b.name] then
+                if basis == nil then
+                    basis = { p = f.t.GetPosition(), r = f.t.GetNormalizedRight(), u = f.t.GetNormalizedUp() }
+                end
+                local x, y = b.off.x * sx, b.off.y
+                local home = Vector3.__new(
+                    basis.p.x + basis.r.x * x + basis.u.x * y,
+                    basis.p.y + basis.r.y * x + basis.u.y * y,
+                    basis.p.z + basis.r.z * x + basis.u.z * y)
+                local d = dist2(b.t.GetPosition(), home)
+                if b.checkAt ~= nil and now >= b.checkAt then
+                    b.checkAt = nil
+                    if d <= 0.0009 then vci.state.Set("lampSnap", "ok") else vci.state.Set("lampSnap", "ng") end
+                end
+                if d > 0.0001 then
+                    b.t.SetPosition(home)
+                    b.t.SetRotation(f.t.GetRotation())
+                end
+            end
+        end
+    end
+end
+
+-- 棒グラフ・数・金銀銅
+local function updateGraph()
+    local key = tostring(vci.state.Get("roomCnt") or "") .. "|" .. tostring(vci.state.Get("othCnt") or "")
+    if key == graphKey then return end
+    graphKey = key
+    local room = parseCnt(vci.state.Get("roomCnt"))
+    local other = parseCnt(vci.state.Get("othCnt"))
+    local total, maxC, any = {}, 1, false
+    for _, f in ipairs(frames) do
+        local a, b = room[f.id] or { 0, 0, 0, 0 }, other[f.id] or { 0, 0, 0, 0 }
+        local t = {}
+        for i = 1, 4 do
+            t[i] = a[i] + b[i]
+            if i <= NK and t[i] > maxC then maxC = t[i] end
+            if i <= NK and t[i] > 0 then any = true end
+        end
+        total[f.id] = t
+    end
+    local ranking = {}
+    for _, f in ipairs(frames) do
+        local t = total[f.id]
+        local score = t[1] * W_LIKE
+        for i = 2, NK do score = score + t[i] * W_AXIS end
+        f.score = score
+        table.insert(ranking, f)
+        for k = 1, NK do
+            local len = BAR_MAX * t[k] / maxC
+            if len < 0.002 then len = 0.002 end
+            f.bars[k].SetLocalScale(Vector3.__new(len, BAR_H, BAR_D))
+            showText("Cnt" .. f.id .. "_" .. (k - 1), tostring(t[k]))
+        end
+    end
+    -- 点数の高い順。同じ点数なら、先に登録した（番号の小さい）ほうを上にする
+    table.sort(ranking, function(x, y)
+        if x.score ~= y.score then return x.score > y.score end
+        return x.id < y.id
+    end)
+    local colored = false
+    for rank, f in ipairs(ranking) do
+        if rank <= 3 and f.score > 0 then
+            showColor("FrameMat" .. f.id, RANK_COLORS[rank], "rank" .. rank)
+            colored = true
+        else
+            showColor("FrameMat" .. f.id, BASE_COLOR, "base")
+        end
+    end
+    if any and colored then graphSeen = true end
+end
+
+-- 自分の評価のお願いと、その結果
+local function voterTick(now)
+    local m = getMe()
+    if m == nil then return end
+    local done = vci.state.Get("vd_" .. m.h) or 0
+    if shownSeq == nil then shownSeq = done end
+    local q = vci.state.Get("vq_" .. m.h)
+    if q ~= nil and q ~= "" and #parseQueue(q, done) == 0 then
+        vci.state.Set("vq_" .. m.h, "")   -- 全部受け付けてもらったので、空にする
+    end
+    local r = vci.state.Get("vr_" .. m.h)
+    if r ~= nil and r ~= lastResult then
+        lastResult = r
+        for e in string.gmatch(r, "[^,]+") do
+            local s, f, k, res = string.match(e, "^(%d+):(%d+):(%d+):(%a+)$")
+            s, f, k = tonumber(s), tonumber(f), tonumber(k)
+            if s ~= nil and s > shownSeq then
+                if s > shownSeq then shownSeq = s end
+                local name = AXIS_NAMES[(k or 0) + 1] or "評価"
+                local text
+                if res == "ok" then
+                    text = "「" .. name .. "」に1票入れました。ありがとう！"
+                elseif res == "already" then
+                    if TEST then text = "「" .. name .. "」は、もう入れました（5分たつと、また入れられます）"
+                    else text = "「" .. name .. "」は、今日はもう入れました（あしたまた入れられます）" end
+                elseif res == "full" then
+                    text = "保存場所がいっぱいで、受け付けられませんでした"
+                elseif res == "bad" then
+                    text = "この評価は受け付けられません"
+                else
+                    text = "うまく受け付けられませんでした。少しあとで、もう一度どうぞ"
+                end
+                showMsg(f, text, now)
+            end
+        end
+    end
+end
+
+local LOAD_WORDS = { found = "保存あり", none = "保存なし", broken = "形がおかしい", noroom = "ルームではない" }
+local function lampByLoad(n, load, fails)
+    if load == "found" then showLamp(n, GREEN, "g")
+    elseif load == "none" then showLamp(n, GRAY, "n")
+    elseif load == "broken" or load == "noroom" then showLamp(n, RED, "r")
+    elseif (fails or 0) >= FAIL_RED then showLamp(n, RED, "r")
+    else showLamp(n, YELLOW, "y") end
+end
+local function lampBySave(n, s)
+    if s == "ok" then showLamp(n, GREEN, "g")
+    elseif s == "fail" then showLamp(n, RED, "r")
+    elseif s == "pending" then showLamp(n, YELLOW, "y")
+    else showLamp(n, GRAY, "n") end
+end
+local function lampByFlag(n, v)
+    if v == true or v == "ok" then showLamp(n, GREEN, "g")
+    elseif v == "ng" then showLamp(n, RED, "r")
+    else showLamp(n, GRAY, "n") end
+end
+
+local function lookTick(now)
+    -- お知らせを消す
+    for id, t in pairs(msgUntil) do
+        if now >= t then msgUntil[id] = nil; showText("Msg" .. id, "") end
+    end
+    -- パネル：オーナー
+    local m = getMe()
+    local ownerId, ownerName = vci.state.Get("ownerId"), vci.state.Get("ownerName")
+    local ownLoad = vci.state.Get("ownLoad")
+    if ownerId ~= nil and ownerId ~= "" then
+        local who = ""
+        if m ~= nil and m.id == ownerId then who = "（あなた）" end
+        showText("PanelOwner", "オーナー：" .. tostring(ownerName) .. who)
+    elseif ownLoad == nil then
+        showText("PanelOwner", "オーナー：（読み込み中）")
+    elseif ownLoad == "noroom" then
+        showText("PanelOwner", "オーナー：ルームで使ってください")
+    else
+        showText("PanelOwner", "オーナー：まだいません（VCIを出した人が、このパネルを持って「使う」と登録）")
+    end
+    -- パネル：お知らせ
+    local info = ""
+    if not isRoom then
+        info = "評価と位置の保存は、ルームでだけ使えます。"
+    elseif vci.state.Get("full") then
+        info = "評価の保存場所がいっぱいです。評価を受け付けられません。"
+    end
+    if panelMsg ~= nil and now < panelMsgUntil then info = panelMsg .. "\n" .. info end
+    showText("PanelInfo", info)
+
+    if not TEST then return end
+    showLamp(1, GREEN, "g")
+    lampByLoad(2, ownLoad, vci.state.Get("ownLoadFails"))
+    lampBySave(3, vci.state.Get("ownSave"))
+    lampByLoad(4, vci.state.Get("posLoad"), vci.state.Get("posLoadFails"))
+    lampByFlag(5, vci.state.Get("lampPos"))
+    lampBySave(6, vci.state.Get("posSave"))
+    lampByFlag(7, vci.state.Get("lampOwnGrab"))
+    lampByFlag(8, (vci.state.Get("rejectGrab") or 0) > 0)
+    lampByFlag(9, vci.state.Get("lampSnap"))
+    lampByLoad(10, vci.state.Get("cntLoad"), vci.state.Get("cntLoadFails"))
+    lampByFlag(11, vci.state.Get("lampVoteOk"))
+    lampByFlag(12, vci.state.Get("lampAlready"))
+    lampByFlag(13, vci.state.Get("lampAgain"))
+    lampBySave(14, vci.state.Get("cntSave"))
+    local oread = vci.state.Get("othRead")
+    if oread == "ok" then showLamp(15, GREEN, "g") elseif oread == "fail" then showLamp(15, RED, "r") else showLamp(15, GRAY, "n") end
+    lampByFlag(16, graphSeen)
+
+    local you = "（ルームで使ってください）"
+    if m ~= nil then you = m.name end
+    local lines = "あなた：" .. you .. "　ルーム：" .. tostring(roomHash or "なし") ..
+        "\nオーナー：" .. (LOAD_WORDS[ownLoad] or "読み込み中") ..
+        "　ほかのルーム：" .. tostring(vci.state.Get("othRooms") or "?") .. "（評価を読んだ数）" ..
+        "\n今日の番号：" .. tostring(todayNum()) .. "（1日＝" .. DAY_LEN .. "秒）　x の向き：" .. sx ..
+        "\n＊は、2つ目のアカウントがあるときだけ確かめられます"
+    local err = vci.state.Get("lastErr")
+    if err ~= nil then lines = lines .. "\n最後のエラー：" .. tostring(err) end
+    showText("LampStatus", lines)
+end
+
+local started = false
+local function start()
+    -- glTF と Unity で x の向きが逆かを、棒（左はしが x = BAR_X0）の位置で調べる
+    if #frames > 0 then
+        local lp = safe(function() return frames[1].bars[1].GetLocalPosition() end)
+        if lp ~= nil and BAR_X0 ~= 0 and (lp.x > 0) ~= (BAR_X0 > 0) then sx = -1 end
+    end
+    for _, f in ipairs(frames) do showColor("FrameMat" .. f.id, BASE_COLOR, "base") end
+end
+
+function updateAll()
+    local now = os.clock()
+    if not started then
+        started = true
+        start()
+    end
+    applyPositions(now)
+    snapButtons(now)
+    if now >= nextLook then
+        nextLook = now + 0.3
+        updateGraph()
+        voterTick(now)
+        lookTick(now)
+    end
+end
+
+-- =====================================================================
+-- つかむ・離す・使う（持っている人のパソコンで動く）
+-- =====================================================================
+function onGrab(name)
+    if isMovable(name) then
+        local allowed = false
+        if isOwnerMe() then
+            allowed = true
+        elseif name == "Panel" then
+            -- オーナーがまだいないとき、VCIを出した人は、登録のためにパネルを持てる
+            local ownerId = vci.state.Get("ownerId")
+            if (ownerId == nil or ownerId == "") and vci.state.Get("ownLoad") == "none" and vci.assets.IsMine then allowed = true end
+        end
+        if allowed then
+            grabbing[name] = true
+            if name ~= "Panel" then vci.state.Set("lampOwnGrab", true) end
+        else
+            local t = vci.assets.GetTransform(name)
+            safe(function() t.ForceUngrab() end)
+            vci.state.Set("rejectGrab", (vci.state.Get("rejectGrab") or 0) + 1)
+            setPanelMsg("額縁とパネルを動かせるのは、オーナーだけです")
+        end
+    elseif btnByName[name] ~= nil then
+        grabbing[name] = true
+    end
+end
+
+function onUngrab(name)
+    local wasGrabbing = grabbing[name]
+    grabbing[name] = nil
+    if isMovable(name) then
+        if wasGrabbing and isOwnerMe() then
+            -- まっすぐ立てて（Y軸のまわりの向きだけ残す）、位置の保存をお願いする
+            local t = vci.assets.GetTransform(name)
+            safe(function() applyPose(t, readPose(t)) end)
+            vci.state.Set("posReq", (vci.state.Get("posReq") or 0) + 1)
+        end
+    else
+        local b = btnByName[name]
+        if b ~= nil and b.t.IsMine then
+            safe(function()
+                b.t.SetPosition(btnHome(b))
+                b.t.SetRotation(b.frame.t.GetRotation())
+            end)
+            b.checkAt = os.clock() + 1
+        end
+    end
+end
+
+local function registerOwner()
+    local m = getMe()
+    if m == nil then setPanelMsg("ルームで使ってください"); return end
+    local ownerId = vci.state.Get("ownerId")
+    if ownerId ~= nil and ownerId ~= "" then
+        if ownerId == m.id then setPanelMsg("あなたは、もうオーナーです")
+        else setPanelMsg("オーナーは決まっています（上書きしません）") end
+        return
+    end
+    local load = vci.state.Get("ownLoad")
+    if load == "noroom" then
+        setPanelMsg("ルームで使ってください")
+    elseif load == "broken" then
+        setPanelMsg("保存されたオーナーが読めない形です（登録しませんでした）")
+    elseif load ~= "none" then
+        setPanelMsg("オーナーを読み込み中です。少し待ってから、もう一度「使う」をしてください")
+    elseif not vci.assets.IsMine then
+        setPanelMsg("登録できるのは、VCIを出した人だけです")
+    else
+        vci.state.Set("ownerName", m.name)
+        vci.state.Set("ownerId", m.id)
+        vci.state.Set("ownSave", "pending")
+        setPanelMsg("オーナーに登録しました")
+    end
+end
+
+function onUse(name)
+    if name == "Panel" then registerOwner(); return end
+    local b = btnByName[name]
+    if b == nil then return end
+    local id, k = b.frame.id, b.k
+    local m = getMe()
+    if m == nil then showMsg(id, "評価は、ルームでだけできます"); return end
+    if vci.state.Get("full") then showMsg(id, "保存場所がいっぱいで、受け付けられません"); return end
+    -- 自分の「お願い」の同期変数に足す（書くのは自分だけ。所有者のパソコンが受け付ける）
+    local qk = "vq_" .. m.h
+    local done = vci.state.Get("vd_" .. m.h) or 0
+    local list = parseQueue(vci.state.Get(qk), done)
+    local maxS = done
+    for _, e in ipairs(list) do if e.s > maxS then maxS = e.s end end
+    if mySeq == nil or mySeq < maxS then mySeq = maxS end
+    mySeq = mySeq + 1
+    local parts = {}
+    for _, e in ipairs(list) do table.insert(parts, e.s .. "." .. e.f .. "." .. e.k) end
+    table.insert(parts, mySeq .. "." .. id .. "." .. k)
+    while #parts > 20 do table.remove(parts, 1) end
+    vci.state.Set(qk, table.concat(parts, ","))
+    showMsg(id, "「" .. (AXIS_NAMES[k + 1] or "評価") .. "」を受付中…（10秒くらいかかります）")
+end
+`;
+  }
+
+  // ---- Lua のかんたんな確かめ（かっこと、function/if/for/while/do/repeat と end の数がそろっているか） ----
+  function checkLua(src) {
+    var errors = [], stack = [], i = 0, line = 1, expectDo = 0;
+    var pairs = { ")": "(", "]": "[", "}": "{" };
+    function longBracket(at) { // [==[ の = の数を返す（ちがえば -1）
+      var m = /^\[(=*)\[/.exec(src.slice(at, at + 20));
+      return m ? m[1].length : -1;
+    }
+    function skipLong(at, eq) {
+      var close = "]" + "=".repeat(eq) + "]";
+      var end = src.indexOf(close, at);
+      if (end < 0) { errors.push(line + "行目：長い文字・コメントが閉じていない"); return src.length; }
+      line += (src.slice(at, end).match(/\n/g) || []).length;
+      return end + close.length;
+    }
+    while (i < src.length) {
+      var c = src[i];
+      if (c === "\n") { line++; i++; continue; }
+      if (c === "-" && src[i + 1] === "-") {
+        var eq = longBracket(i + 2);
+        if (eq >= 0) { i = skipLong(i + 2, eq); continue; }
+        while (i < src.length && src[i] !== "\n") i++;
+        continue;
+      }
+      if (c === "\"" || c === "'") {
+        var q = c; i++;
+        while (i < src.length && src[i] !== q) { if (src[i] === "\\") i++; if (src[i] === "\n") { errors.push(line + "行目：文字が閉じていない"); break; } i++; }
+        i++; continue;
+      }
+      if (c === "[") {
+        var eq2 = longBracket(i);
+        if (eq2 >= 0) { i = skipLong(i, eq2); continue; }
+      }
+      if ("([{".indexOf(c) >= 0) { stack.push({ k: c, line: line }); i++; continue; }
+      if (")]}".indexOf(c) >= 0) {
+        var top = stack.pop();
+        if (!top || top.k !== pairs[c]) errors.push(line + "行目：「" + c + "」が合わない");
+        i++; continue;
+      }
+      if (/[A-Za-z_]/.test(c)) {
+        var m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i, i + 64));
+        var w = m[0];
+        var prev = src[i - 1];
+        i += w.length;
+        if (prev === "." || prev === ":") continue; // t.end などは名前
+        if (w === "function" || w === "if" || w === "repeat") stack.push({ k: w, line: line });
+        else if (w === "for" || w === "while") { stack.push({ k: w, line: line }); expectDo++; }
+        else if (w === "do") { if (expectDo > 0) expectDo--; else stack.push({ k: "do", line: line }); }
+        else if (w === "end") {
+          var t = stack.pop();
+          if (!t || "([{".indexOf(t.k) >= 0 || t.k === "repeat") errors.push(line + "行目：end が合わない");
+        } else if (w === "until") {
+          var t2 = stack.pop();
+          if (!t2 || t2.k !== "repeat") errors.push(line + "行目：until が合わない");
+        }
+        continue;
+      }
+      i++;
+    }
+    stack.forEach(function (s) { errors.push(s.line + "行目の「" + s.k + "」が閉じていない"); });
+    if (src.indexOf("${") >= 0) errors.push("Lua の中に ${ が残っている");
+    return errors;
+  }
+
+  return { build: build, makeLua: makeLua, checkLua: checkLua, CONFIG: CONFIG, LICENSES: LICENSES };
+})();
+if (typeof module !== "undefined") module.exports = VciBuilder;
+</script>
+
+<!-- ===== 画面の動き ===== -->
+<script>
+"use strict";
+if (typeof document !== "undefined") (function () {
+  var CONFIG = VciBuilder.CONFIG;
+  var $ = function (id) { return document.getElementById(id); };
+  var items = [];   // { id, title, author, description, shown, image（dataURL）, img（読みこんだ画像）, width, height }
+  var nextId = 1;
+  $("itemMax").textContent = CONFIG.MAX_ITEMS;
+
+  function setStatus(text, cls) {
+    var el = $("status");
+    el.textContent = text;
+    el.className = "status" + (cls ? " " + cls : "");
+  }
+  function shownItems() { return items.filter(function (it) { return it.shown; }); }
+
+  function loadImageFromDataUrl(url) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error("画像を読めませんでした")); };
+      img.src = url;
+    });
+  }
+  function readFileAsDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(fr.result); };
+      fr.onerror = function () { reject(new Error("ファイルを読めませんでした：" + file.name)); };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  // 画像（img か canvas）を、長い辺 maxSide 以下にして、指定の形式に作り直す（写真の位置情報なども消える）
+  function encode(src, maxSide, mimeType, quality) {
+    var w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
+    var s = Math.min(1, maxSide / Math.max(w, h));
+    var c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+    var g = c.getContext("2d");
+    if (mimeType === "image/jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
+    g.drawImage(src, 0, 0, c.width, c.height);
+    return new Promise(function (resolve, reject) {
+      c.toBlob(function (blob) {
+        if (!blob) { reject(new Error("画像を作り直せませんでした")); return; }
+        blob.arrayBuffer().then(function (ab) {
+          resolve({ bytes: new Uint8Array(ab), mimeType: mimeType, width: c.width, height: c.height });
+        });
+      }, mimeType, quality);
+    });
+  }
+
+  // ---- イラストの一覧 ----
+  function el(tag, attrs, children) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (k === "on") Object.keys(attrs.on).forEach(function (ev) { e.addEventListener(ev, attrs.on[ev]); });
+      else e.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { e.appendChild(c); });
+    return e;
+  }
+  function field(label, it, key, multi) {
+    var input = multi ? el("textarea", { rows: "2" }) : el("input", { type: "text" });
+    input.value = it[key] || "";
+    input.addEventListener("input", function () { it[key] = input.value; });
+    return el("label", {}, [document.createTextNode(label), input]);
+  }
+  function move(it, dir) {
+    var list = shownItems(), i = list.indexOf(it), j = i + dir;
+    if (j < 0 || j >= list.length) return;
+    var a = items.indexOf(list[i]), b = items.indexOf(list[j]);
+    items[a] = list[j]; items[b] = list[i];
+    render();
+  }
+  // イラストを一覧から消す（番号もなくなる）
+  function deleteItem(it) {
+    if (!confirm("No." + it.id + "「" + (it.title || "") + "」を削除します。\n" +
+      "あとで同じ画像を入れても新しい番号になり、前の評価と位置は戻りません。\n" +
+      "（あとで戻すかもしれないときは、「キャンセル」を押して「しまう」を使ってください）\n削除してよいですか？")) return;
+    items.splice(items.indexOf(it), 1);
+    render();
+    setStatus("No." + it.id + " を削除しました。");
+  }
+  function render() {
+    var box = $("items"); box.innerHTML = "";
+    var list = shownItems();
+    list.forEach(function (it, i) {
+      var thumb = el("div", { "class": "thumb" }, [el("img", { src: it.image, alt: "" })]);
+      var fields = el("div", { "class": "fields" }, [
+        el("div", {}, [
+          el("span", { "class": "no", text: "No." + it.id }),
+          document.createTextNode("　" + (i + 1) + "番目　（" + it.width + " × " + it.height + "）　"),
+          el("button", { type: "button", "class": "small", text: "↑ 前へ", on: { click: function () { move(it, -1); } } }),
+          el("button", { type: "button", "class": "small", text: "↓ 後ろへ", on: { click: function () { move(it, 1); } } }),
+          el("button", { type: "button", "class": "small", text: "しまう", on: { click: function () { it.shown = false; render(); } } }),
+          el("button", { type: "button", "class": "small del", text: "削除", on: { click: function () { deleteItem(it); } } })
+        ]),
+        field("タイトル", it, "title"), field("作者", it, "author"), field("説明（なくてもよい）", it, "description", true)
+      ]);
+      box.appendChild(el("div", { "class": "item" }, [thumb, fields]));
+    });
+    $("itemCount").textContent = list.length;
+    var hidden = items.filter(function (it) { return !it.shown; });
+    $("hiddenBox").style.display = hidden.length ? "" : "none";
+    $("hiddenCount").textContent = hidden.length;
+    var hb = $("hiddenItems"); hb.innerHTML = "";
+    hidden.forEach(function (it) {
+      hb.appendChild(el("div", { "class": "hiddenItem" }, [
+        el("span", { "class": "no", text: "No." + it.id }), document.createTextNode("　" + (it.title || "（タイトルなし）") + "　"),
+        el("button", { type: "button", "class": "small", text: "展示にもどす", on: { click: function () {
+          if (shownItems().length >= CONFIG.MAX_ITEMS) { setStatus("展示できるのは " + CONFIG.MAX_ITEMS + " 枚までです。先にどれかを「しまう」してください。", "err"); return; }
+          it.shown = true; render();
+        } } }),
+        el("button", { type: "button", "class": "small del", text: "削除", on: { click: function () { deleteItem(it); } } })
+      ]));
+    });
+  }
+
+  function addItem(dataUrl, title, author) {
+    return loadImageFromDataUrl(dataUrl).then(function (img) {
+      var it = { id: nextId++, title: title, author: author || "", description: "", shown: true, image: dataUrl, img: img,
+        width: img.naturalWidth, height: img.naturalHeight };
+      items.push(it);
+      return it;
+    });
+  }
+
+  $("addFiles").addEventListener("change", function (e) {
+    var files = Array.prototype.slice.call(e.target.files);
+    e.target.value = "";
+    var room = CONFIG.MAX_ITEMS - shownItems().length;
+    var skipped = Math.max(0, files.length - room);
+    files = files.slice(0, Math.max(0, room));
+    files.reduce(function (p, f) {
+      return p.then(function () {
+        return readFileAsDataUrl(f).then(function (url) { return addItem(url, f.name.replace(/\.[^.]+$/, ""), ""); });
+      });
+    }, Promise.resolve()).then(function () {
+      render();
+      if (skipped) setStatus("イラストは " + CONFIG.MAX_ITEMS + " 枚までです。" + skipped + " 枚は入れませんでした。", "err");
+      else setStatus("イラストを入れました。タイトルと作者を書いてください。");
+    }, function (err) { render(); setStatus(err.message, "err"); });
+  });
+
+  // 確かめ用のテスト画像（向きがわかる文字入り）
+  function drawTestImage(w, h, bg, label) {
+    var c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    var g = c.getContext("2d");
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#fff"; g.lineWidth = 24; g.strokeRect(12, 12, w - 24, h - 24);
+    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+    var s = Math.min(w, h);
+    var font = function (px) { return "bold " + px + "px 'Yu Gothic UI', 'Meiryo', sans-serif"; };
+    g.font = font(s * 0.07); g.fillText("↑ うえ", w / 2, h * 0.1);
+    g.font = font(s * 0.13); g.fillText(label, w / 2, h * 0.45);
+    g.font = font(s * 0.06); g.fillText(w + " × " + h, w / 2, h * 0.62);
+    g.textAlign = "left"; g.fillText("左上", 40, 70);
+    return c.toDataURL("image/png");
+  }
+  $("addTest").addEventListener("click", function () {
+    if (shownItems().length + 3 > CONFIG.MAX_ITEMS) { setStatus("入れられる枚数が足りません。", "err"); return; }
+    Promise.all([]).then(function () { return addItem(drawTestImage(768, 1152, "#C0396B", "縦長テスト"), "縦長テスト", "テスト"); })
+      .then(function () { return addItem(drawTestImage(1152, 768, "#1F6FB2", "横長テスト"), "横長テスト", "テスト"); })
+      .then(function () { return addItem(drawTestImage(900, 900, "#2E8B57", "正方形テスト"), "正方形テスト", "テスト"); })
+      .then(function (it) { it.description = "説明のテスト：鬱・薔薇・♪・★・😀"; render(); setStatus("テスト画像を3枚入れました。"); },
+        function (err) { setStatus(err.message, "err"); });
+  });
+
+  // 持てる部品がいちばん多いときの重さを見るための、テスト画像20枚
+  // （縦長・横長・正方形をくり返す。長い辺 2048 で描くので、「4. 画像の大きさ」の設定どおりに小さくなる）
+  $("addTest20").addEventListener("click", function () {
+    var max = CONFIG.MAX_ITEMS;
+    if (shownItems().length > 0) { setStatus("20枚入れるには、いま展示しているイラストを全部「削除」か「しまう」してください（または、ページを開きなおしてください）。", "err"); return; }
+    var shapes = [[1448, 2048, "縦長"], [2048, 1448, "横長"], [2048, 2048, "正方形"]];
+    $("addTest20").disabled = true;
+    setStatus("テスト画像を作っています…");
+    var chain = Promise.resolve();
+    for (var i = 0; i < max; i++) (function (i) {
+      chain = chain.then(function () {
+        var s = shapes[i % 3];
+        var bg = "hsl(" + Math.round(i * 360 / max) + ", 55%, 40%)";
+        var label = "テスト" + (i + 1) + "（" + s[2] + "）";
+        return addItem(drawTestImage(s[0], s[1], bg, label), label, "テスト").then(function (it) {
+          if (i % 2 === 1) it.description = "説明のテスト" + (i + 1) + "：鬱・薔薇・♪・★・😀 長めの説明が入ったときに、額縁の下の板がどう見えるかを確かめます。";
+        });
+      });
+    })(i);
+    chain.then(function () {
+      render();
+      var axes = [0, 1, 2].filter(function (k) { return $("axis" + k).value.trim(); }).length;
+      setStatus("テスト画像を " + max + " 枚入れました。" + (axes < 3 ? "\n手に持てる部品をいちばん多くするには、「2. 評価のしかた」に評価軸を3つ書いてください（いま " + axes + " つ）。" : ""), axes < 3 ? "err" : "ok");
+    }, function (err) { render(); setStatus(err.message, "err"); })
+      .then(function () { $("addTest20").disabled = false; });
+  });
+
+  $("license").addEventListener("change", function () {
+    $("licenseUrlBox").style.display = $("license").value === "other" ? "" : "none";
+  });
+
+  // ---- 入れた情報をまとめる ----
+  function collect() {
+    return {
+      format: "illust-exhibition", formatVersion: 1,
+      title: $("title").value.trim(), organizer: $("organizer").value.trim(), description: $("description").value.trim(),
+      license: $("license").value, licenseUrl: $("licenseUrl").value.trim(), version: $("version").value.trim(),
+      axes: [0, 1, 2].map(function (i) { return $("axis" + i).value.trim(); }),
+      side: Number($("side").value), imageFormat: $("format").value,
+      debug: $("debug").checked, testLamps: $("testLamps").checked,
+      nextId: nextId
+    };
+  }
+  function safeName(s) { return (s || "exhibition").replace(/[\\\/:*?"<>|]/g, "_"); }
+  function download(bytesOrText, name, type) {
+    var blob = new Blob([bytesOrText], { type: type });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+  }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function nextVersion(v) {
+    var m = /^(.*?)(\d+)$/.exec(v);
+    return m ? m[1] + (Number(m[2]) + 1) : v + ".1";
+  }
+
+  // ---- VCI をダウンロード ----
+  $("makeVci").addEventListener("click", function () {
+    var info = collect();
+    var list = shownItems();
+    var problems = [];
+    if (!info.title) problems.push("タイトルを書いてください。");
+    if (!info.organizer) problems.push("主催者を書いてください。");
+    if (!info.version) problems.push("バージョンを書いてください。");
+    if (info.license === "other" && !info.licenseUrl) problems.push("ライセンスの URL を書いてください。");
+    if (!list.length) problems.push("イラストを1枚以上入れてください。");
+    list.forEach(function (it) {
+      if (!it.title.trim()) problems.push("No." + it.id + " のタイトルを書いてください。");
+      if (!it.author.trim()) problems.push("No." + it.id + " の作者を書いてください。");
+    });
+    if (problems.length) { setStatus(problems.join("\n"), "err"); return; }
+    var mime = info.imageFormat === "png" ? "image/png" : "image/jpeg";
+    $("makeVci").disabled = true;
+    setStatus("作っています…");
+    list.reduce(function (p, it) {
+      return p.then(function (arr) {
+        return encode(it.img, info.side, mime, 0.9).then(function (e) {
+          arr.push({ id: it.id, title: it.title.trim(), author: it.author.trim(), description: (it.description || "").trim(),
+            bytes: e.bytes, mimeType: e.mimeType, width: e.width, height: e.height });
+          return arr;
+        });
+      });
+    }, Promise.resolve([])).then(function (encoded) {
+      var d = new Date();
+      var result = VciBuilder.build({
+        title: info.title, version: info.version, organizer: info.organizer, description: info.description,
+        license: info.license, licenseUrl: info.licenseUrl, debug: info.debug, test: info.testLamps, axes: info.axes,
+        createdAt: d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()),
+        items: encoded
+      });
+      var luaErrors = VciBuilder.checkLua(result.lua);
+      if (luaErrors.length) throw new Error("Lua の形がおかしいです（作った人に知らせてください）：\n" + luaErrors.join("\n"));
+      var name = safeName(info.title) + "_v" + info.version + ".vci";
+      download(result.bytes, name, "application/octet-stream");
+      var imgBytes = encoded.reduce(function (s, e) { return s + e.bytes.byteLength; }, 0);
+      var used = info.version;
+      $("version").value = nextVersion(used);
+      setStatus("できました：" + name + "（" + (result.bytes.byteLength / 1024 / 1024).toFixed(1) + " MB、画像 " + encoded.length + " 枚で " +
+        (imgBytes / 1024 / 1024).toFixed(1) + " MB）\n" +
+        "Lua のデバッグ：" + (info.debug ? "オン" : "オフ") + "　確かめ用ランプ：" + (info.testLamps ? "オン（1日＝5分）" : "オフ") + "\n" +
+        "VirtualCast の Webサイトで、アイテムのファイルを差しかえてください。\n" +
+        "次に作るときのために、バージョンを " + used + " → " + $("version").value + " にしました。いまの内容を「JSONをダウンロード」で保存しておくと、あとで直せます。", "ok");
+    }).catch(function (err) {
+      setStatus("作れませんでした：" + err.message, "err");
+    }).then(function () { $("makeVci").disabled = false; });
+  });
+
+  // ---- JSON を保存 ----
+  $("saveJson").addEventListener("click", function () {
+    var data = collect();
+    data.savedAt = new Date().toISOString();
+    data.items = items.map(function (it) {
+      return { id: it.id, title: it.title, author: it.author, description: it.description, shown: it.shown, image: it.image };
+    });
+    var text = JSON.stringify(data, null, 1);
+    var name = safeName(data.title) + ".json";
+    download(text, name, "application/json");
+    setStatus("保存しました：" + name + "（" + (text.length / 1024 / 1024).toFixed(1) + " MB）\nこのファイルには画像も入っています。なくさないようにしてください。", "ok");
+  });
+
+  // ---- JSON を読み込む ----
+  $("loadJsonBtn").addEventListener("click", function () { $("loadJson").click(); });
+  $("loadJson").addEventListener("change", function (e) {
+    var f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    f.text().then(function (text) {
+      var d = JSON.parse(text);
+      if (d.format !== "illust-exhibition") throw new Error("このページで保存した JSON ではないようです");
+      $("title").value = d.title || ""; $("organizer").value = d.organizer || ""; $("description").value = d.description || "";
+      $("license").value = VciBuilder.LICENSES.indexOf(d.license) >= 0 ? d.license : "redistribution_prohibited";
+      $("licenseUrl").value = d.licenseUrl || "";
+      $("licenseUrlBox").style.display = $("license").value === "other" ? "" : "none";
+      $("version").value = d.version || "1.0";
+      [0, 1, 2].forEach(function (i) { $("axis" + i).value = (d.axes && d.axes[i]) || ""; });
+      if (d.side) $("side").value = String(d.side);
+      if (d.imageFormat) $("format").value = d.imageFormat;
+      $("debug").checked = !!d.debug; $("testLamps").checked = !!d.testLamps;
+      var list = d.items || [];
+      return Promise.all(list.map(function (it) {
+        return loadImageFromDataUrl(it.image).then(function (img) {
+          return { id: it.id, title: it.title || "", author: it.author || "", description: it.description || "", shown: it.shown !== false,
+            image: it.image, img: img, width: img.naturalWidth, height: img.naturalHeight };
+        });
+      })).then(function (loaded) {
+        items = loaded;
+        var maxId = loaded.reduce(function (m, it) { return Math.max(m, it.id); }, 0);
+        nextId = Math.max(Number(d.nextId) || 1, maxId + 1);
+        // 展示は最大の数まで（多すぎるものは、しまう）
+        var count = 0;
+        items.forEach(function (it) { if (it.shown) { count++; if (count > CONFIG.MAX_ITEMS) it.shown = false; } });
+        render();
+        setStatus("読み込みました：" + f.name + "（イラスト " + items.length + " 枚）\n直したら、「VCIをダウンロード」でもう一度作ってください。バージョンは " + $("version").value + " です。", "ok");
+      });
+    }).catch(function (err) { setStatus("読み込めませんでした：" + err.message, "err"); });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

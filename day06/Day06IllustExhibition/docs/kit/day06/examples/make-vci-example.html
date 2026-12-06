@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<!-- かみのそら「ブラウザだけで VCI を作る」キットの例（MIT-0）。2026-12-06 に VirtualCast のルームで確かめた版 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>VCIをつくる（試作 Test06Exhibition）</title>
+<style>
+  body { font-family: "Yu Gothic UI", "Meiryo", sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; color: #222; line-height: 1.6; }
+  h1 { font-size: 1.5em; margin-bottom: 0.2em; }
+  h2 { font-size: 1.2em; margin-top: 40px; border-top: 2px solid #ddd; padding-top: 16px; }
+  .note { color: #555; font-size: 0.95em; }
+  fieldset { border: 1px solid #ccc; border-radius: 8px; margin: 16px 0; padding: 12px 16px; }
+  legend { font-weight: bold; padding: 0 6px; }
+  label { display: block; margin: 6px 0; }
+  label.inline { display: inline-block; margin-right: 18px; }
+  input[type=text], textarea { width: 100%; box-sizing: border-box; padding: 6px; font-size: 1em; font-family: inherit; }
+  .pics { display: flex; gap: 16px; flex-wrap: wrap; }
+  .pic { flex: 1 1 360px; }
+  .preview { width: 100%; height: 220px; background: #eee; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #888; overflow: hidden; }
+  .preview img { max-width: 100%; max-height: 100%; }
+  button { font-size: 1.05em; padding: 10px 18px; border-radius: 8px; border: none; cursor: pointer; margin: 4px 8px 4px 0; background: #e5e5e5; }
+  #make { background: #1f6fb2; color: #fff; }
+  .status { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #f4f4f4; white-space: pre-wrap; }
+  .status.ok { background: #e3f6e6; }
+  .status.err { background: #fde3e3; }
+  table { border-collapse: collapse; margin-top: 12px; }
+  th, td { border: 1px solid #ccc; padding: 4px 10px; text-align: right; }
+  th { background: #f0f0f0; }
+</style>
+</head>
+<body>
+<h1>VCIをつくる（試作 Test06Exhibition）</h1>
+<p class="note">
+  画像2枚と文字を入れて「VCIをつくる」を押すと、<b>.vci</b> ファイルがダウンロードされます。<br>
+  インターネットには何も送りません（ブラウザの中だけで作ります）。
+</p>
+
+<fieldset>
+  <legend>VCIの情報</legend>
+  <label>タイトル <input type="text" id="title" value="Test06Exhibition"></label>
+  <label>バージョン <input type="text" id="version" value="3.1"></label>
+  <label>作者 <input type="text" id="author" value="かみのそら"></label>
+  <label>説明（VirtualCast の Webサイトやアイテムの説明に出る文） <textarea id="description" rows="4"></textarea></label>
+  <label><input type="checkbox" id="debug"> Lua のデバッグを使えるようにする（Unity の「Script Enable Debugging」と同じ。<b>公開するときはオフ</b>）</label>
+</fieldset>
+
+<fieldset>
+  <legend>作品（画像と題名）</legend>
+  <button id="useTest" type="button">テスト画像を入れる</button>
+  <span class="note">← 押すと、縦長・横長のテスト画像が2枚入ります。自分の画像を選んでもかまいません。</span>
+  <div>
+    <label class="inline">画像の形式
+      <select id="format"><option value="image/jpeg">JPEG（小さい）</option><option value="image/png">PNG（もとのまま）</option></select>
+    </label>
+    <label class="inline">長い辺の最大
+      <select id="maxSide"><option>2048</option><option>1536</option><option selected>1024</option><option>768</option></select> ピクセル
+    </label>
+  </div>
+  <div class="pics">
+    <div class="pic">
+      <label>作品1の画像（PNG・JPEG） <input type="file" id="file0" accept="image/png,image/jpeg"></label>
+      <div class="preview" id="prev0">画像なし</div>
+      <label>作品1の題名 <input type="text" id="cap0" value="作品1：縦長テスト"></label>
+    </div>
+    <div class="pic">
+      <label>作品2の画像（PNG・JPEG） <input type="file" id="file1" accept="image/png,image/jpeg"></label>
+      <div class="preview" id="prev1">画像なし</div>
+      <label>作品2の題名 <input type="text" id="cap1" value="作品2：横長テスト"></label>
+    </div>
+  </div>
+</fieldset>
+
+<button id="make" type="button">VCIをつくる</button>
+<div class="status" id="status">画像を2枚入れてから「VCIをつくる」を押してください。</div>
+
+<h2>大きさを調べる（VCIは作りません）</h2>
+<p class="note">
+  画像を何枚か選ぶと、「長い辺」と「形式」を変えたときに、画像の合計（≒ .vci の大きさ）がどうなるかを表にします。<br>
+  画像を選ばずに押すと、見本の画像（グラデーションと丸と細かいざらつき）20枚で調べます。
+</p>
+<label>調べる画像（いくつでも） <input type="file" id="sizeFiles" accept="image/png,image/jpeg" multiple></label>
+<button id="measure" type="button">大きさを調べる</button>
+<div class="status" id="sizeStatus">まだ調べていません。</div>
+<div id="sizeTable"></div>
+
+<!-- ===== VCI（GLB）を組み立てる部分。画面（DOM）は使わない ===== -->
+<script id="vci-builder">
+"use strict";
+// VCI は glTF 2.0 のバイナリ形式（GLB）に、VirtualCast 用の拡張（VCAST_vci_*）を足したもの。
+// 書き方は、UniVCI 0.45.3 で書き出した .vci の中身に合わせた（くわしくは vci-from-browser.md）。
+// 座標は glTF のまま（右手系・+Y が上）。見る人は +Z 側に立って -Z の方向を見る。
+var VciBuilder = (function () {
+  var GENERATOR = "Test06Exhibition-HTML 0.3";
+
+  // ---- 日本語テストの文字（VR で読めるかを見る） ----
+  var JP_ROWS = [
+    "A 鬱・鰻・薔薇・齟齬・魑魅魍魎・顰蹙",
+    "B 𠮷野家・𩸽（ほっけ）・髙橋・﨑",
+    "C ♪・★・☆・～・〜・※・→・①②③・♡・♥・〒",
+    "D 絵文字：😀🎨🌸👍❤️👨‍👩‍👧",
+    "E ｱｲｳｴｵ・ＡＢＣ１２３・ABC123・Ⅻ・㈱"
+  ];
+  var JP_LUA = "G Luaで入れた文字：鬱・鰻・𠮷・♪・★・～・😀";
+  var JP_LONG =
+    "F 長い説明文：この作品は、夜明け前の港町を歩いたときの記憶をもとに描きました。" +
+    "まだ眠っている船と、少しずつ明るくなる空、遠くで鳴くカモメの声を、やわらかい色で重ねています。" +
+    "見る人それぞれの「はじまりの朝」を思い出してもらえたらうれしいです。" +
+    "展示期間中は、作品の前でゆっくり立ち止まってください♪ 感想は★の数で教えてね～。" +
+    "制作期間：約三か月。使った道具：デジタルペイント。";
+
+  // ---- バイナリ（BIN）をためていく ----
+  function BinWriter() { this.parts = []; this.length = 0; this.views = []; }
+  BinWriter.prototype.add = function (bytes, target) {
+    var pad = (4 - (this.length % 4)) % 4;
+    if (pad) { this.parts.push(new Uint8Array(pad)); this.length += pad; }
+    var view = { buffer: 0, byteOffset: this.length, byteLength: bytes.byteLength };
+    if (target) view.target = target;
+    this.parts.push(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+    this.length += bytes.byteLength;
+    this.views.push(view);
+    return this.views.length - 1;
+  };
+  BinWriter.prototype.concat = function () {
+    var out = new Uint8Array(this.length), o = 0;
+    for (var i = 0; i < this.parts.length; i++) { out.set(this.parts[i], o); o += this.parts[i].byteLength; }
+    return out;
+  };
+
+  // ---- 形（メッシュ）のもと ----
+  // 四角い板（1m×1m、+Z を向く）。UV は glTF の決まり（v=0 が画像の上）。
+  function quadGeometry() {
+    return {
+      pos: [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0],
+      nrm: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+      uv: [0, 1, 1, 1, 1, 0, 0, 0],
+      idx: [0, 1, 2, 0, 2, 3]
+    };
+  }
+  // 箱（1m×1m×1m）。面ごとに4頂点（角をくっきり見せるため）。
+  function cubeGeometry() {
+    var faces = [ // [法線, u方向, v方向]（u×v＝法線 になるように）
+      [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]],
+      [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]],
+      [[0, 1, 0], [1, 0, 0], [0, 0, -1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]]
+    ];
+    var g = { pos: [], nrm: [], uv: [], idx: [] };
+    faces.forEach(function (f, fi) {
+      var n = f[0], u = f[1], v = f[2];
+      [[-1, -1, 0, 1], [1, -1, 1, 1], [1, 1, 1, 0], [-1, 1, 0, 0]].forEach(function (c) {
+        for (var k = 0; k < 3; k++) {
+          g.pos.push(0.5 * (n[k] + c[0] * u[k] + c[1] * v[k]));
+          g.nrm.push(n[k]);
+        }
+        g.uv.push(c[2], c[3]);
+      });
+      var b = fi * 4;
+      g.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    });
+    return g;
+  }
+
+  function utf8(s) { return new TextEncoder().encode(s); }
+
+  // 文字の並べ方（TextMeshPro の alignment の数）
+  var ALIGN_CENTER = 514, ALIGN_LEFT = 513, ALIGN_TOP_LEFT = 257;
+
+  // ---- 文字（TextMeshPro）の設定。UniVCI 0.45.3 が書き出すものと同じ項目 ----
+  function textNode(name, text, x, y, z, w, h, fontSize, alignment, rotateY180) {
+    var white = [1, 1, 1, 1];
+    var node = {
+      name: name,
+      translation: [x, y, z],
+      extensions: {
+        VCAST_vci_rectTransform: {
+          rectTransform: { anchoredPosition: [x, y], anchorMax: [0.5, 0.5], anchorMin: [0.5, 0.5], pivot: [0.5, 0.5], sizeDelta: [w, h] }
+        },
+        VCAST_vci_text: {
+          text: {
+            alignment: alignment, autoSize: false,
+            bottomLeftColor: white, bottomRightColor: white, topLeftColor: white, topRightColor: white,
+            characterSpacing: 0, color: white, enableVertexGradient: false, extraPadding: false,
+            fontFeatures: [1801810542], fontName: "Noto Sans CJK JP", fontSize: fontSize, fontStyle: 0,
+            lineSpacing: 0, margin: [0, 0, 0, 0], overflowMode: 0, paragraphSpacing: 0, richText: false,
+            text: text, textWrappingMode: 1, wordSpacing: 0
+          }
+        }
+      }
+    };
+    if (rotateY180) node.rotation = [0, -1, 0, -4.371139e-8];
+    return node;
+  }
+
+  function unityMaterial(name) {
+    return { floatProperties: {}, keywordMap: {}, name: name, renderQueue: 2000, shader: "VRM_USE_GLTFSHADER", tagMap: {}, textureProperties: {}, vectorProperties: {} };
+  }
+
+  // Lua の文字（[==[ ... ]==] の形で入れる）
+  function luaLong(s) {
+    if (s.indexOf("]==]") >= 0) throw new Error("Lua に入れられない文字があります");
+    return "[==[" + s + "]==]";
+  }
+
+  // ---- 組み立て本体 ----
+  // opts = { title, version, author, description, scriptEnableDebugging, lua,
+  //          pictures: [{ bytes(Uint8Array), mimeType, width, height, caption }] }
+  function build(opts) {
+    var bin = new BinWriter();
+    var gltf = {
+      asset: { generator: GENERATOR, version: "2.0" },
+      scene: 0, scenes: [{ nodes: [0] }],
+      nodes: [], meshes: [], materials: [], accessors: [], bufferViews: null, buffers: null,
+      images: [], textures: [], samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }],
+      extensionsUsed: ["VCAST_vci_embedded_script", "VCAST_vci_material_unity", "VCAST_vci_meta", "VCAST_vci_collider",
+        "VCAST_vci_item", "VCAST_vci_rigidbody", "VCAST_vci_rectTransform", "VCAST_vci_text"],
+      extensions: {}
+    };
+    var unityMats = [];
+
+    function accessor(arr, type, isIndex) {
+      var typed = isIndex ? new Uint32Array(arr) : new Float32Array(arr);
+      var view = bin.add(new Uint8Array(typed.buffer), isIndex ? 34963 : 34962);
+      var comps = { SCALAR: 1, VEC2: 2, VEC3: 3 }[type];
+      var acc = { bufferView: view, byteOffset: 0, componentType: isIndex ? 5125 : 5126, count: arr.length / comps, normalized: false, type: type };
+      gltf.accessors.push(acc);
+      return gltf.accessors.length - 1;
+    }
+    function setMinMax(accIndex, arr) { // POSITION には min/max が必要
+      var mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+      for (var i = 0; i < arr.length; i += 3) for (var k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], arr[i + k]); mx[k] = Math.max(mx[k], arr[i + k]); }
+      gltf.accessors[accIndex].min = mn; gltf.accessors[accIndex].max = mx;
+    }
+    function material(name, color, textureIndex, roughness) {
+      var m = { alphaMode: "OPAQUE", doubleSided: false, name: name,
+        pbrMetallicRoughness: { baseColorFactor: color, metallicFactor: 0, roughnessFactor: roughness } };
+      if (textureIndex !== undefined) m.pbrMetallicRoughness.baseColorTexture = { index: textureIndex, texCoord: 0 };
+      gltf.materials.push(m);
+      unityMats.push(unityMaterial(name));
+      return gltf.materials.length - 1;
+    }
+    function mesh(name, geom, mat) {
+      // 部品ごとに別の accessor を作る（使い回さない）
+      var p = accessor(geom.pos, "VEC3"), n = accessor(geom.nrm, "VEC3"), t = accessor(geom.uv, "VEC2"), i = accessor(geom.idx, "SCALAR", true);
+      setMinMax(p, geom.pos);
+      gltf.meshes.push({ name: name, primitives: [{ attributes: { POSITION: p, NORMAL: n, TEXCOORD_0: t }, indices: i, material: mat, mode: 4 }] });
+      return gltf.meshes.length - 1;
+    }
+    function addChild(node) { gltf.nodes.push(node); var idx = gltf.nodes.length - 1; gltf.nodes[0].children.push(idx); return idx; }
+    var boardMat; // 台紙の色（全部の板で使う）
+    function board(name, x, w, h) {
+      addChild({ name: name, mesh: mesh(name, cubeGeometry(), boardMat), translation: [x, 0, 0], scale: [w, h, BOARD_D] });
+    }
+    function lamp(n, x, y, label, labelW) {
+      var lm = material("Lamp" + n + "Mat", [0.35, 0.35, 0.35, 1], undefined, 0.5);
+      addChild({ name: "Lamp" + n, mesh: mesh("Lamp" + n, cubeGeometry(), lm), translation: [x, y, FRONT + 0.02], scale: [0.06, 0.06, 0.04] });
+      addChild(textNode("LampLabel" + n, label, x + 0.05 + labelW / 2, y, FRONT + 0.006, labelW, 0.07, 0.28, ALIGN_LEFT));
+    }
+
+    // 大きさ（メートル）
+    var BOARD_H = 1.1, BOARD_D = 0.02;
+    var FRONT = BOARD_D / 2;
+    var MAIN_W = 1.6, SIDE_W = 0.8, SIDE_X = MAIN_W / 2 + 0.05 + SIDE_W / 2; // 左右の板の中心
+    var PIC_MAX_W = 0.66, PIC_MAX_H = 0.62, PIC_Y = 0.07;
+    var TOTAL_W = MAIN_W + 2 * (0.05 + SIDE_W);
+
+    // 0：ルート（手に持てる部品 SubItem）
+    gltf.nodes.push({
+      name: "Exhibit", translation: [0, 1.2, 0], children: [],
+      extensions: {
+        VCAST_vci_collider: { colliders: [{ center: [0, 0, 0], isTrigger: false, layer: "default", shape: [TOTAL_W, BOARD_H, 0.06], type: "box" }] },
+        VCAST_vci_item: { attractable: true, attractableDistance: 20, grabbable: true, groupId: 0, isVisibleToCamera: true,
+          key: Math.floor(Math.random() * 2000000000), scalable: false, uniformScaling: false },
+        VCAST_vci_rigidbody: { rigidbodies: [{ angularDrag: 0.05, collisionDetection: "discrete", drag: 0,
+          freezePositionX: false, freezePositionY: false, freezePositionZ: false, freezeRotationX: false, freezeRotationY: false, freezeRotationZ: false,
+          interpolate: "none", isKinematic: true, mass: 1, useGravity: false }] }
+      }
+    });
+
+    // ===== まん中の板：作品2つと、ランプ1〜3 =====
+    boardMat = material("BoardMat", [0.012, 0.016, 0.045, 1], undefined, 0.9);
+    board("Board", 0, MAIN_W, BOARD_H);
+
+    var xs = opts.pictures.length === 1 ? [0] : [-0.39, 0.39];
+    opts.pictures.forEach(function (pic, i) {
+      var view = bin.add(pic.bytes);
+      gltf.images.push({ name: "Picture" + (i + 1), bufferView: view, mimeType: pic.mimeType });
+      gltf.textures.push({ sampler: 0, source: gltf.images.length - 1 });
+      var mat = material("PictureMat" + (i + 1), [1, 1, 1, 1], gltf.textures.length - 1, 1);
+      var aspect = pic.width / pic.height;
+      var w = PIC_MAX_W, h = w / aspect;
+      if (h > PIC_MAX_H) { h = PIC_MAX_H; w = h * aspect; }
+      addChild({ name: "Picture" + (i + 1), mesh: mesh("Picture" + (i + 1), quadGeometry(), mat),
+        translation: [xs[i], PIC_Y, FRONT + 0.004], scale: [w, h, 1] });
+      addChild(textNode("Caption" + (i + 1), pic.caption || "", xs[i], -0.3, FRONT + 0.006, 0.7, 0.08, 0.4, ALIGN_CENTER));
+    });
+
+    var head = opts.title + "  v" + opts.version + "  （HTMLで作ったVCI・デバッグ" + (opts.scriptEnableDebugging ? "オン" : "オフ") + "）";
+    addChild(textNode("HeadFront", head, 0, 0.47, FRONT + 0.006, 1.5, 0.08, 0.32, ALIGN_CENTER));
+    addChild(textNode("HeadBack", opts.title + "\nうらがわ", 0, 0.0, -FRONT - 0.006, 1.5, 0.3, 0.5, ALIGN_CENTER, true));
+
+    lamp(1, -0.62, -0.45, "1 スクリプト", 0.3);
+    lamp(2, -0.17, -0.45, "2 つかむ", 0.3);
+    lamp(3, 0.28, -0.45, "3 USE", 0.3);
+
+    // ===== 左の板：オーナー登録（ランプ4〜8） =====
+    var LX = -SIDE_X;
+    board("OwnerBoard", LX, SIDE_W, BOARD_H);
+    addChild(textNode("OwnerTitle", "オーナー登録", LX, 0.47, FRONT + 0.006, 0.76, 0.08, 0.34, ALIGN_CENTER));
+    addChild(textNode("OwnerHelp", "VCIを出した人が、持って USE すると登録。ほかの人は上書きできない。\nオーナーはルームごとに VCIストレージに保存（更新・出し直しのあとも残る）。",
+      LX, 0.36, FRONT + 0.006, 0.76, 0.13, 0.18, ALIGN_LEFT));
+    addChild(textNode("OwnerText", "オーナー：（読み込み中）", LX, 0.245, FRONT + 0.006, 0.76, 0.08, 0.28, ALIGN_LEFT));
+    lamp(4, LX - 0.32, 0.16, "4 登録された", 0.6);
+    lamp(5, LX - 0.32, 0.07, "5 オーナーは自分（黄＝ほかの人）", 0.6);
+    lamp(6, LX - 0.32, -0.02, "6 上書きされない", 0.6);
+    lamp(7, LX - 0.32, -0.11, "7 ストレージに保存できた", 0.6);
+    lamp(8, LX - 0.32, -0.20, "8 ストレージから読めた（灰＝保存なし）", 0.6);
+    addChild(textNode("OwnerMsg", "", LX, -0.405, FRONT + 0.006, 0.76, 0.19, 0.17, ALIGN_TOP_LEFT));
+
+    // ===== 右の板：日本語テスト（A〜G） =====
+    var RX = SIDE_X;
+    board("JpBoard", RX, SIDE_W, BOARD_H);
+    addChild(textNode("JpTitle", "日本語テスト（A〜G が読めるか）", RX, 0.47, FRONT + 0.006, 0.76, 0.08, 0.3, ALIGN_CENTER));
+    JP_ROWS.forEach(function (row, i) {
+      addChild(textNode("JpRow" + "ABCDE".charAt(i), row, RX, 0.38 - i * 0.08, FRONT + 0.006, 0.76, 0.08, 0.26, ALIGN_LEFT));
+    });
+    addChild(textNode("JpRowG", "G （Luaが動くと、ここに文字が入る）", RX, -0.04, FRONT + 0.006, 0.76, 0.1, 0.22, ALIGN_LEFT));
+    addChild(textNode("JpRowF", JP_LONG, RX, -0.32, FRONT + 0.006, 0.76, 0.42, 0.2, ALIGN_TOP_LEFT));
+
+    // Lua スクリプト（UTF-8 の文字のまま入れる。BOM なし）
+    var luaView = bin.add(utf8(opts.lua));
+
+    gltf.extensions.VCAST_vci_embedded_script = { entryPoint: 0, scripts: [{ mimeType: "application/x-lua", name: "main", source: luaView, targetEngine: "moonSharp" }] };
+    gltf.extensions.VCAST_vci_material_unity = { materials: unityMats };
+    gltf.extensions.VCAST_vci_meta = {
+      author: opts.author, description: opts.description, exporterVCIVersion: "UniVCI-0.45",
+      modelDataLicenseType: "cc0", scriptEnableDebugging: !!opts.scriptEnableDebugging, scriptLicenseType: "cc0", scriptWriteProtected: false,
+      specVersion: "0.45", thumbnail: -1, title: opts.title, version: opts.version
+    };
+
+    var binBytes = bin.concat();
+    gltf.bufferViews = bin.views;
+    gltf.buffers = [{ byteLength: binBytes.byteLength }];
+    return packGlb(gltf, binBytes);
+  }
+
+  // ---- GLB にまとめる（ヘッダー12バイト＋JSONチャンク＋BINチャンク）----
+  function packGlb(gltf, binBytes) {
+    var json = utf8(JSON.stringify(gltf));
+    var jsonPad = (4 - (json.byteLength % 4)) % 4;   // JSON は空白（0x20）でうめる
+    var binPad = (4 - (binBytes.byteLength % 4)) % 4; // BIN は 0 でうめる
+    var jsonLen = json.byteLength + jsonPad, binLen = binBytes.byteLength + binPad;
+    var total = 12 + 8 + jsonLen + 8 + binLen;
+    var out = new Uint8Array(total), dv = new DataView(out.buffer);
+    dv.setUint32(0, 0x46546C67, true); // "glTF"
+    dv.setUint32(4, 2, true);
+    dv.setUint32(8, total, true);
+    dv.setUint32(12, jsonLen, true);
+    dv.setUint32(16, 0x4E4F534A, true); // "JSON"
+    out.set(json, 20);
+    for (var i = 0; i < jsonPad; i++) out[20 + json.byteLength + i] = 0x20;
+    var b = 20 + jsonLen;
+    dv.setUint32(b, binLen, true);
+    dv.setUint32(b + 4, 0x004E4942, true); // "BIN\0"
+    out.set(binBytes, b + 8);
+    return out;
+  }
+
+  // ---- VR で確かめるための Lua ----
+  // ランプ1：スクリプトが動いたら緑。ランプ2：つかんだら緑。ランプ3：USE したら緑。
+  // ランプ4〜8：オーナー登録（同期変数 vci.state と VCIストレージ）
+  // String.raw なので、Lua の \n などはそのまま Lua に入る
+  function makeLua(info) {
+    return String.raw`-- Test06Exhibition：ブラウザ（HTML）で作った VCI の確かめ用スクリプト
+-- 作った日時：${info.createdAt}
+--
+-- オーナー登録のしくみ
+--   ・オーナーは、ルームごとに VCIストレージに保存する（key は "owner" ＋ ルームキーから作った8文字）
+--     値は「プレイヤーID<タブ>名前」。ルームキーそのものは保存しない
+--   ・ストレージを読む・書くのは、VCI 全体の所有者（update() が動く人）だけ
+--   ・読んだ結果は同期変数（vci.state）に入れて、ルームの全員が同じものを見る
+--   ・登録できるのは「ストレージに保存がない」とわかったときだけ。読めないときは登録させない
+--     （読み込みの失敗で、前のオーナーを上書きしないため）
+--
+-- 同期変数
+--   ownerId / ownerName：オーナー
+--   ownLoad：nil＝まだ読んでいない、"found"＝保存があった、"none"＝保存がなかった、
+--            "broken"＝保存の形がおかしい、"noroom"＝ルームではない
+--   ownLoadFails / ownLoadErr：読み込みに失敗した回数と、最後のエラー
+--   ownSave：nil＝保存するものがない、"pending"＝保存待ち、"ok"＝保存できた、"fail"＝失敗（もう一度保存する）
+--   ownSaveErr：保存の最後のエラー
+--   rejectCount：ほかの人の USE を断った回数
+
+local JP_LUA = ${luaLong(JP_LUA)}
+local GRAY = Color.__new(0.35, 0.35, 0.35, 1)
+local YELLOW = Color.__new(1, 0.85, 0, 1)
+local RED = Color.__new(1, 0.1, 0.1, 1)
+local LOAD_RETRY = 10   -- 読み込みに失敗したら、何秒後にもう一度読むか
+local SAVE_RETRY = 10   -- 保存に失敗したら、何秒後にもう一度保存するか
+local FAIL_RED = 3      -- この回数だけ読み込みに失敗したら、ランプ8を赤にする（読むのは続ける）
+local WAIT_LIMIT = 30   -- 返事がこの秒数だけ来なかったら、もう一度やり直す
+
+local function safe(f)
+    local ok, v = pcall(f)
+    if ok then return v end
+    return nil
+end
+local function setLamp(n, c)
+    vci.assets.material.SetColor("Lamp" .. n .. "Mat", c)
+end
+
+-- 前に出した文字・色をおぼえて、変わったときだけ書きかえる（自分の画面だけ）
+local shown = {}
+local function showText(name, text)
+    if shown[name] ~= text then shown[name] = text; vci.assets.SetText(name, text) end
+end
+local function showLamp(n, c, key)
+    if shown[n] ~= key then shown[n] = key; setLamp(n, c) end
+end
+
+-- 文字から8文字の記号（16進数）を作る
+local function hash8(s)
+    local h = 5381
+    for i = 1, #s do
+        h = (h * 33 + string.byte(s, i)) % 4294967296
+    end
+    local hex = "0123456789abcdef"
+    local out = ""
+    for _ = 1, 8 do
+        local d = h % 16
+        out = string.sub(hex, d + 1, d + 1) .. out
+        h = math.floor(h / 16)
+    end
+    return out
+end
+
+-- ===== ルームと保存の key（それぞれのパソコンで同じものができる） =====
+local isRoom = safe(function() return vci.vc.GetSpaceType() == ExportVcSpaceType.Room end) == true
+local roomHash = nil
+if isRoom then
+    local k = safe(function() return vci.vc.room.GetRoomKey() end)
+    if k ~= nil and k ~= "" then roomHash = hash8(tostring(k)) end
+end
+local OWNER_KEY = nil
+if roomHash ~= nil then OWNER_KEY = "owner" .. roomHash end
+
+-- このパソコンのプレイヤー（ルームでだけ取れる）
+local me = nil
+local function getMe()
+    if me ~= nil then return me end
+    local p = safe(function() return vci.vc.room.GetLocalPlayer() end)
+    if p ~= nil then
+        local id = safe(function() return p.GetId() end)
+        local name = safe(function() return p.GetName() end)
+        if id ~= nil then me = { id = tostring(id), name = tostring(name or "名前不明") } end
+    end
+    return me
+end
+
+-- 保存する値 "ID<タブ>名前" を作る・分ける
+local function packOwner(id, name)
+    return tostring(id) .. "\t" .. tostring(name)
+end
+local function unpackOwner(v)
+    if type(v) ~= "string" then return nil, nil end
+    local p = string.find(v, "\t", 1, true)
+    if p == nil then return nil, nil end
+    return string.sub(v, 1, p - 1), string.sub(v, p + 1)
+end
+
+local function errorText(r)
+    return tostring(safe(function() return r.errorType end)) .. " " .. tostring(safe(function() return r.errorMessage end))
+end
+-- errorType は数なので、表の値とくらべる（文字の "KeyNotFound" では届かない）
+local function isKeyNotFound(r)
+    local et = safe(function() return r.errorType end)
+    local kn = safe(function() return vci.storage.errorTypes.KeyNotFound end)
+    return et ~= nil and kn ~= nil and et == kn
+end
+
+-- ===== VCIストレージを読む・書く（VCI 全体の所有者のパソコンだけ） =====
+local loading = false
+local nextLoadTime = 0
+local saving = false
+local nextSaveTime = 0
+local loadStartedAt = 0
+local saveStartedAt = 0
+
+local function startLoad()
+    loading = true
+    loadStartedAt = os.clock()
+    vci.storage.Get(OWNER_KEY, function(r, v)
+        loading = false
+        if r.isSuccess then
+            local id, name = unpackOwner(v)
+            if id ~= nil and id ~= "" then
+                vci.state.Set("ownerName", name)
+                vci.state.Set("ownerId", id)
+                vci.state.Set("ownSave", "ok")
+                vci.state.Set("ownLoad", "found")
+            else
+                vci.state.Set("ownLoad", "broken") -- 上書きしないよう、登録させない
+            end
+        elseif isKeyNotFound(r) then
+            vci.state.Set("ownLoad", "none")
+        else
+            vci.state.Set("ownLoadFails", (vci.state.Get("ownLoadFails") or 0) + 1)
+            vci.state.Set("ownLoadErr", errorText(r))
+            nextLoadTime = os.clock() + LOAD_RETRY
+        end
+    end)
+end
+
+local function startSave()
+    saving = true
+    saveStartedAt = os.clock()
+    local id = vci.state.Get("ownerId")
+    local name = vci.state.Get("ownerName") or ""
+    vci.storage.Set(OWNER_KEY, packOwner(id, name), function(r)
+        saving = false
+        if r.isSuccess then
+            vci.state.Set("ownSave", "ok")
+        else
+            vci.state.Set("ownSaveErr", errorText(r))
+            vci.state.Set("ownSave", "fail")
+            nextSaveTime = os.clock() + SAVE_RETRY
+        end
+    end)
+end
+
+-- update は VCI 全体の所有者のパソコンだけで動く
+function update()
+    if OWNER_KEY == nil then
+        if vci.state.Get("ownLoad") ~= "noroom" then vci.state.Set("ownLoad", "noroom") end
+        return
+    end
+    local now = os.clock()
+    -- 返事が来ないまま長く待っていたら、やり直せるようにする
+    if loading and now - loadStartedAt > WAIT_LIMIT then loading = false end
+    if saving and now - saveStartedAt > WAIT_LIMIT then saving = false end
+    if vci.state.Get("ownLoad") == nil and not loading and now >= nextLoadTime then
+        startLoad()
+    end
+    local s = vci.state.Get("ownSave")
+    if (s == "pending" or s == "fail") and not saving and now >= nextSaveTime then
+        startSave()
+    end
+end
+
+-- ===== 見た目（全員のパソコンで、それぞれ決める） =====
+local started = false
+local lastMsg = "このパソコンでは、まだ USE していません"
+local firstOwnerId = nil  -- この画面で最初に見たオーナー
+local overwritten = false -- オーナーが変わったのを見たら true（もとに戻らない）
+
+local LOAD_WORDS = { found = "保存あり", none = "保存なし", broken = "形がおかしい", noroom = "ルームではない" }
+local SAVE_WORDS = { pending = "保存待ち", ok = "保存できた", fail = "失敗（もう一度保存）" }
+
+function updateAll()
+    if not started then
+        started = true
+        setLamp(1, Color.green)
+        vci.assets.SetText("JpRowG", JP_LUA)
+    end
+    local m = getMe()
+    local ownerId = vci.state.Get("ownerId")
+    local ownerName = vci.state.Get("ownerName")
+    local rejects = vci.state.Get("rejectCount") or 0
+    local load = vci.state.Get("ownLoad")
+    local loadFails = vci.state.Get("ownLoadFails") or 0
+    local save = vci.state.Get("ownSave")
+
+    if ownerId == nil or ownerId == "" then
+        showLamp(4, GRAY, "gray"); showLamp(5, GRAY, "gray"); showLamp(6, GRAY, "gray")
+        if load == nil then
+            showText("OwnerText", "オーナー：（ストレージから読み込み中）")
+        else
+            showText("OwnerText", "オーナー：まだいません")
+        end
+    else
+        if firstOwnerId == nil then firstOwnerId = ownerId
+        elseif firstOwnerId ~= ownerId then overwritten = true end
+        local mine = (m ~= nil and m.id == ownerId)
+        showLamp(4, Color.green, "green")
+        if mine then showLamp(5, Color.green, "green") else showLamp(5, YELLOW, "yellow") end
+        if overwritten then showLamp(6, RED, "red")
+        elseif rejects > 0 then showLamp(6, Color.green, "green")
+        else showLamp(6, YELLOW, "yellow") end
+        local who = "（ほかの人）"
+        if mine then who = "（あなた）" end
+        showText("OwnerText", "オーナー：" .. tostring(ownerName) .. who)
+    end
+
+    -- ランプ7：保存
+    if save == "ok" then showLamp(7, Color.green, "green")
+    elseif save == "fail" then showLamp(7, RED, "red")
+    elseif save == "pending" then showLamp(7, YELLOW, "yellow")
+    else showLamp(7, GRAY, "gray") end
+
+    -- ランプ8：読み込み
+    if load == "found" then showLamp(8, Color.green, "green")
+    elseif load == "none" then showLamp(8, GRAY, "gray")
+    elseif load == "broken" or load == "noroom" then showLamp(8, RED, "red")
+    elseif loadFails >= FAIL_RED then showLamp(8, RED, "red")
+    else showLamp(8, YELLOW, "yellow") end
+
+    local you = "（ルームで使ってください）"
+    if m ~= nil then you = m.name end
+    local loadWord = LOAD_WORDS[load] or ("読み込み中（失敗 " .. loadFails .. " 回）")
+    local saveWord = SAVE_WORDS[save] or "なし"
+    local lines = lastMsg ..
+        "\n断った回数：" .. tostring(rejects) .. "　あなた：" .. you ..
+        "\nルーム：" .. tostring(roomHash or "なし") .. "　読み込み：" .. loadWord .. "　保存：" .. saveWord
+    local err = vci.state.Get("ownSaveErr") or vci.state.Get("ownLoadErr")
+    if err ~= nil and (save == "fail" or load == nil) then lines = lines .. "\nエラー：" .. tostring(err) end
+    showText("OwnerMsg", lines)
+end
+
+function onGrab(name)
+    setLamp(2, Color.green)
+end
+
+-- USE は、持っている人のパソコンで動く
+function onUse(name)
+    setLamp(3, Color.green)
+    local m = getMe()
+    if m == nil then
+        lastMsg = "プレイヤーの情報が取れません（ルームで使ってください）"
+        return
+    end
+    local ownerId = vci.state.Get("ownerId")
+    if ownerId ~= nil and ownerId ~= "" then
+        if ownerId == m.id then
+            lastMsg = "あなたは、もうオーナーです"
+        else
+            vci.state.Set("rejectCount", (vci.state.Get("rejectCount") or 0) + 1)
+            lastMsg = "オーナーは決まっているので、上書きしませんでした"
+        end
+        return
+    end
+    local load = vci.state.Get("ownLoad")
+    if load == "noroom" then
+        lastMsg = "ルームで使ってください（登録しませんでした）"
+    elseif load == "broken" then
+        lastMsg = "保存されたオーナーが読めない形です（登録しませんでした）"
+    elseif load ~= "none" then
+        lastMsg = "保存されたオーナーを読み込み中です。少し待ってから USE してください"
+    elseif not vci.assets.IsMine then
+        -- VCI 全体の所有者（ふつうは VCI を出した人）だけが登録できる
+        lastMsg = "登録できるのは、VCIを出した人だけです（登録しませんでした）"
+    else
+        vci.state.Set("ownerName", m.name)
+        vci.state.Set("ownerId", m.id)
+        vci.state.Set("ownSave", "pending")
+        lastMsg = "オーナーに登録しました（ストレージに保存します）"
+    end
+end
+`;
+  }
+
+  return { build: build, makeLua: makeLua, JP_LONG: JP_LONG };
+})();
+if (typeof module !== "undefined") module.exports = VciBuilder;
+</script>
+
+<!-- ===== 画面の動き ===== -->
+<script>
+"use strict";
+var sources = [null, null];  // 選んだ画像（もとの画像。形式や大きさを変えたときに作り直すため）
+var pictures = [null, null]; // VCI に入れる形にしたもの { bytes, mimeType, width, height, previewUrl }
+
+document.getElementById("description").value =
+  VciBuilder.JP_LONG.replace(/^F 長い説明文：/, "") + " 鬱・鰻・薔薇・𠮷・♪・★・～・😀";
+
+function setStatus(id, text, cls) {
+  var el = document.getElementById(id);
+  el.textContent = text;
+  el.className = "status" + (cls ? " " + cls : "");
+}
+
+function loadImage(file) {
+  return new Promise(function (resolve, reject) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("画像を読めませんでした：" + file.name)); };
+    img.src = url;
+  });
+}
+
+// 画像（img か canvas）を、長い辺 maxSide 以下にして、指定の形式に作り直す
+// （位置情報などの付加情報も消える）
+function encode(src, maxSide, mimeType, quality) {
+  var w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
+  var s = Math.min(1, maxSide / Math.max(w, h));
+  var c = document.createElement("canvas");
+  c.width = Math.round(w * s); c.height = Math.round(h * s);
+  var g = c.getContext("2d");
+  if (mimeType === "image/jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); } // JPEG はすき間を白に
+  g.drawImage(src, 0, 0, c.width, c.height);
+  return new Promise(function (resolve, reject) {
+    c.toBlob(function (blob) {
+      if (!blob) { reject(new Error("画像を作り直せませんでした")); return; }
+      blob.arrayBuffer().then(function (ab) {
+        resolve({ bytes: new Uint8Array(ab), mimeType: mimeType, width: c.width, height: c.height, blob: blob });
+      });
+    }, mimeType, quality);
+  });
+}
+
+function currentEncode(src) {
+  return encode(src, Number(document.getElementById("maxSide").value), document.getElementById("format").value, 0.9);
+}
+
+function refreshPicture(i) {
+  if (!sources[i]) return Promise.resolve();
+  return currentEncode(sources[i]).then(function (p) {
+    if (pictures[i] && pictures[i].previewUrl) URL.revokeObjectURL(pictures[i].previewUrl);
+    p.previewUrl = URL.createObjectURL(p.blob);
+    pictures[i] = p;
+    var box = document.getElementById("prev" + i);
+    box.innerHTML = "";
+    var img = document.createElement("img");
+    img.src = p.previewUrl;
+    box.appendChild(img);
+  });
+}
+function refreshAll() {
+  return Promise.all([refreshPicture(0), refreshPicture(1)]).then(function () {
+    var info = pictures.filter(Boolean).map(function (p, i) { return "作品" + (i + 1) + "：" + p.width + " × " + p.height + "（" + Math.round(p.bytes.byteLength / 1024) + " KB）"; });
+    if (info.length) setStatus("status", "画像を入れました。\n" + info.join("\n"));
+  }, function (err) { setStatus("status", err.message, "err"); });
+}
+
+// テスト画像（色のついた四角に文字）を描く
+function drawTestImage(w, h, bg, label) {
+  var c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  var g = c.getContext("2d");
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "#fff"; g.lineWidth = 24; g.strokeRect(12, 12, w - 24, h - 24);
+  g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+  var font = function (px) { return "bold " + px + "px 'Yu Gothic UI', 'Meiryo', sans-serif"; };
+  g.font = font(w * 0.055); g.fillText("↑ うえ", w / 2, h * 0.10);
+  g.font = font(w * 0.11); g.fillText(label, w / 2, h * 0.41);
+  g.font = font(w * 0.055);
+  g.fillText(w + " × " + h, w / 2, h * 0.57);
+  g.fillText("この文字が左から右に", w / 2, h * 0.70);
+  g.fillText("読めればOK", w / 2, h * 0.78);
+  g.textAlign = "left"; g.fillText("左上", 40, 70);
+  g.fillStyle = "#ff0"; g.beginPath(); g.arc(w - 40 - w * 0.06, h - 40 - w * 0.06, w * 0.06, 0, Math.PI * 2); g.fill();
+  return c;
+}
+
+[0, 1].forEach(function (i) {
+  document.getElementById("file" + i).addEventListener("change", function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    loadImage(f).then(function (img) { sources[i] = img; return refreshAll(); }, function (err) { setStatus("status", err.message, "err"); });
+  });
+});
+document.getElementById("format").addEventListener("change", refreshAll);
+document.getElementById("maxSide").addEventListener("change", refreshAll);
+
+document.getElementById("useTest").addEventListener("click", function () {
+  sources = [drawTestImage(768, 1152, "#C0396B", "縦長テスト"), drawTestImage(1152, 768, "#1F6FB2", "横長テスト")];
+  refreshAll();
+});
+
+function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+document.getElementById("make").addEventListener("click", function () {
+  try {
+    if (!pictures[0] || !pictures[1]) { setStatus("status", "画像を2枚入れてください。", "err"); return; }
+    var title = document.getElementById("title").value.trim();
+    var version = document.getElementById("version").value.trim();
+    var author = document.getElementById("author").value.trim();
+    if (!title || !version || !author) { setStatus("status", "タイトル・バージョン・作者を入れてください。", "err"); return; }
+    var debug = document.getElementById("debug").checked;
+    var d = new Date();
+    var createdAt = d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+    var bytes = VciBuilder.build({
+      title: title, version: version, author: author,
+      description: document.getElementById("description").value.trim(),
+      scriptEnableDebugging: debug,
+      lua: VciBuilder.makeLua({ createdAt: createdAt }),
+      pictures: pictures.map(function (p, i) {
+        return { bytes: p.bytes, mimeType: p.mimeType, width: p.width, height: p.height, caption: document.getElementById("cap" + i).value };
+      })
+    });
+    window.__lastVci = bytes; // 確かめ用
+    var blob = new Blob([bytes], { type: "application/octet-stream" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = title.replace(/[\\\/:*?"<>|]/g, "_") + ".vci";
+    document.body.appendChild(a); a.click(); a.remove();
+    setStatus("status", "できました：" + a.download + "（" + Math.round(bytes.byteLength / 1024) + " KB、Lua のデバッグ：" + (debug ? "オン" : "オフ") + "）\n" +
+      "ダウンロードしたファイルを、VirtualCast の Webサイトでアップロード（差しかえ）してください。", "ok");
+  } catch (err) {
+    setStatus("status", "作れませんでした：" + err.message, "err");
+  }
+});
+
+// ===== 大きさを調べる =====
+// 見本の画像：イラストに近づけるため、グラデーション・丸・細かいざらつきを入れる（ざらつきがあると、ファイルは大きくなる）
+function drawSampleImage(seed, w, h) {
+  var rnd = (function (s) { return function () { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; })(seed + 1);
+  var c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  var g = c.getContext("2d");
+  var gr = g.createLinearGradient(0, 0, w * rnd(), h);
+  gr.addColorStop(0, "hsl(" + Math.floor(rnd() * 360) + ",60%,70%)");
+  gr.addColorStop(1, "hsl(" + Math.floor(rnd() * 360) + ",50%,30%)");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (var i = 0; i < 40; i++) {
+    var r = (0.03 + rnd() * 0.2) * Math.min(w, h), x = rnd() * w, y = rnd() * h;
+    var rg = g.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, "hsla(" + Math.floor(rnd() * 360) + ",70%,60%,0.8)");
+    rg.addColorStop(1, "hsla(" + Math.floor(rnd() * 360) + ",70%,40%,0)");
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  g.strokeStyle = "rgba(20,20,30,0.7)"; g.lineWidth = Math.max(2, w / 400);
+  for (var k = 0; k < 30; k++) { g.beginPath(); g.moveTo(rnd() * w, rnd() * h); g.bezierCurveTo(rnd() * w, rnd() * h, rnd() * w, rnd() * h, rnd() * w, rnd() * h); g.stroke(); }
+  var id = g.getImageData(0, 0, w, h), d = id.data;
+  for (var p = 0; p < d.length; p += 4) { var n = (rnd() - 0.5) * 12; d[p] += n; d[p + 1] += n; d[p + 2] += n; }
+  g.putImageData(id, 0, 0);
+  return c;
+}
+
+document.getElementById("measure").addEventListener("click", function () {
+  var files = Array.prototype.slice.call(document.getElementById("sizeFiles").files);
+  var getSources = files.length
+    ? Promise.all(files.map(loadImage))
+    : Promise.resolve(Array.from({ length: 20 }, function (_, i) { return i % 2 ? drawSampleImage(i, 2894, 2048) : drawSampleImage(i, 2048, 2894); }));
+  var sides = [2048, 1536, 1280, 1024, 768];
+  var formats = [["PNG", "image/png", undefined], ["JPEG 90%", "image/jpeg", 0.9], ["JPEG 80%", "image/jpeg", 0.8]];
+  setStatus("sizeStatus", "調べています…（少し時間がかかります）");
+  getSources.then(function (srcs) {
+    var rows = [], chain = Promise.resolve();
+    sides.forEach(function (side) {
+      var row = { side: side, sizes: [], mem: 0 };
+      rows.push(row);
+      formats.forEach(function (f, fi) {
+        chain = chain.then(function () {
+          setStatus("sizeStatus", "調べています… 長い辺 " + side + "、" + f[0]);
+          return srcs.reduce(function (p, s) {
+            return p.then(function (sum) {
+              return encode(s, side, f[1], f[2]).then(function (r) {
+                if (fi === 0) row.mem += r.width * r.height * 4 * 4 / 3; // 表示に使うメモリ（RGBA・ミップマップ込みの目安）
+                return sum + r.bytes.byteLength;
+              });
+            });
+          }, Promise.resolve(0)).then(function (sum) { row.sizes[fi] = sum; });
+        });
+      });
+    });
+    return chain.then(function () {
+      var MB = function (b) { return (b / 1024 / 1024).toFixed(1) + " MB"; };
+      var html = "<table><tr><th>長い辺</th>" + formats.map(function (f) { return "<th>" + f[0] + "</th>"; }).join("") + "<th>表示に使うメモリ（目安）</th></tr>";
+      rows.forEach(function (r) { html += "<tr><td>" + r.side + "</td>" + r.sizes.map(function (s) { return "<td>" + MB(s) + "</td>"; }).join("") + "<td>" + MB(r.mem) + "</td></tr>"; });
+      html += "</table>";
+      document.getElementById("sizeTable").innerHTML = html;
+      window.__sizeRows = rows; // 確かめ用
+      setStatus("sizeStatus", (files.length ? "選んだ画像 " + files.length + " 枚" : "見本の画像 20 枚（縦長・横長 2048×2894）") +
+        " で調べました。画像以外の部分（形・文字・Lua）は、合わせて 0.1 MB くらいです。", "ok");
+    });
+  }).catch(function (err) { setStatus("sizeStatus", "調べられませんでした：" + err.message, "err"); });
+});
+</script>
+</body>
+</html>
