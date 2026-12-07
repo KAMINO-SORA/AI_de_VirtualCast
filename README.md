@@ -15,15 +15,14 @@ Qiitaのアドベントカレンダー「[AIを使ってVirtualCastを使いこ�
 | 3日目 | [day03](day03) | 【TODO：記事のリンク】 | 水やりで育って実がなる「そだつ木」のVCI（Day03GrowingTree.vci）、main.lua、Unityで組み立てるスクリプト（Day03GrowingTreeBuilder.cs）、仕様書（docs/specs/growing-tree.md） |
 | 4日目 | [day04](day04) | 【TODO：記事のリンク】 | ほかのルームの人とも育てられる「みんなでそだつ木」のVCI（Day04SharedTree.vci）、main.lua、Unityで組み立てるスクリプト（Day04SharedTreeBuilder.cs）、仕様書（docs/specs/shared-tree.md）、ストアの説明文（store-text.md）、4日目までに書き足したCLAUDE.md・docs/vci-knowledge.md、確かめるための小さなVCI（check/Day04Check） |
 | 5日目 | [day05](day05) | 【TODO：記事のリンク】 | 4日目の木の見た目を上げた「みんなでそだつ木」version 1.2（Day04SharedTree.vci）、main.lua、Unityで組み立てるスクリプト、Blenderで形とテクスチャを作るスクリプト（Blender/）、作った形とテクスチャ（Models/・Textures/）、蝶のキラキラ（Effekseer公式サンプル「HATO-Springhascome」、作者：HATOさん、CC0）、完成イメージの画像（preview/）、5日目までに書き足したCLAUDE.md・docs/vci-knowledge.md、キラキラを確かめる小さなVCI（check/Day04EffectCheck） |
-| 6日目 | [day06](day06) | 【TODO：記事のリンク】 | 画像と文字を入れるだけでイラスト展示会のVCIを作れるHTML（make-exhibition-vci.html。Unityは使わない）、6日目のキット（day06-kit.zip：仕様書・知識ファイル2つ・動いた例）、6日目のあとに書き足したdocs/vci-knowledge.md |
+| 7日目 | [day07](day07) | 【TODO：記事のリンク】 | Claude Codeに1回の頼みでまとめて作ってもらった9個のVCI（ふうせんポンポン・色おぼえ柱・ばくだんパス・せーの！ボタン・ぽこぽこ木琴・つみ箱タワー・世界の的当て・世界のお天気玉・世界ポスト）。公開用の .vci（vci/）、9個の main.lua（lua/）、組み立てスクリプト（Editor/Day07IdeasBuilder.cs）、改造のしかた（README.md）。改造の土台にするUnityの中身（シーン・マテリアル・音）は zip にだけ入れています |
 
 - それぞれのフォルダに、zip（まとめてダウンロードする用）と、zipを展開したもの（ブラウザで読む用）を置いています
 - AIの結果が記事と違ってうまくいかないときは、ここのファイルを使って記事の続きを進めてください
 - 3日目の仕様書（docs/specs/growing-tree.md）は、Claudeの質問が記事と違ってうまく進まないときに、自分の VCI_Projects/docs/specs/ に置いて使えます
 - 4日目・5日目の木は、VCIストレージ（保存場所）を使っています。保存場所はアップロードしたVCIごとに分かれています。かみのそらの商品ページから取得した木どうしはつながります。自分でアップロードした木は、自分でアップロードした木どうしでつながります
 - 5日目の蝶のキラキラは、Effekseer 公式サンプル「HATO-Springhascome」（作者：HATOさん、CC0）を使っています。使うときは「Effekseer / HATO」と書いてください
-- 6日目のキット（day06-kit.zip）は、記事の最初にダウンロードして、中の kit フォルダを自分の VCI_Projects\docs\ にコピーして使います。あなたの CLAUDE.md や知識ファイルは上書きしません
-- 6日目のHTMLで作ったVCIの「ライセンス」は、HTMLで選べます。ほかの人の絵を展示するときは、描いた人の許可をとってください
+- 7日目の9個は、デザインなしの試作です。改造して、自分のオリジナルにしてください。世界の的当て・お天気玉・ポストもVCIストレージを使っていて、保存場所はアップロードしたVCIごとに分かれます
 - 2日目の知識ファイル（docs/knowledge/）は、かみのそらがClaudeに調べてまとめてもらったものです。内容は無保証です。法律などの判断が必要なときは、元の資料や専門家に確認してください
 
 ## ライセンス
