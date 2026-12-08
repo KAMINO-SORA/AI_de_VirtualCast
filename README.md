@@ -16,6 +16,7 @@ Qiitaのアドベントカレンダー「[AIを使ってVirtualCastを使いこ�
 | 4日目 | [day04](day04) | 【TODO：記事のリンク】 | ほかのルームの人とも育てられる「みんなでそだつ木」のVCI（Day04SharedTree.vci）、main.lua、Unityで組み立てるスクリプト（Day04SharedTreeBuilder.cs）、仕様書（docs/specs/shared-tree.md）、ストアの説明文（store-text.md）、4日目までに書き足したCLAUDE.md・docs/vci-knowledge.md、確かめるための小さなVCI（check/Day04Check） |
 | 5日目 | [day05](day05) | 【TODO：記事のリンク】 | 4日目の木の見た目を上げた「みんなでそだつ木」version 1.2（Day04SharedTree.vci）、main.lua、Unityで組み立てるスクリプト、Blenderで形とテクスチャを作るスクリプト（Blender/）、作った形とテクスチャ（Models/・Textures/）、蝶のキラキラ（Effekseer公式サンプル「HATO-Springhascome」、作者：HATOさん、CC0）、完成イメージの画像（preview/）、5日目までに書き足したCLAUDE.md・docs/vci-knowledge.md、キラキラを確かめる小さなVCI（check/Day04EffectCheck） |
 | 7日目 | [day07](day07) | 【TODO：記事のリンク】 | Claude Codeに1回の頼みでまとめて作ってもらった9個のVCI（ふうせんポンポン・色おぼえ柱・ばくだんパス・せーの！ボタン・ぽこぽこ木琴・つみ箱タワー・世界の的当て・世界のお天気玉・世界ポスト）。公開用の .vci（vci/）、9個の main.lua（lua/）、組み立てスクリプト（Editor/Day07IdeasBuilder.cs）、改造のしかた（README.md）。改造の土台にするUnityの中身（シーン・マテリアル・音）は zip にだけ入れています |
+| 8日目 | [day08](day08) | 【TODO：記事のリンク】 | 音ゲーVCI「リズムパネル」。本体（RhythmPanel.vci）と、曲を足すカセット3つ（オリジナル曲・YouTube・ニコニコ動画）。説明（README.md）、ライセンスと曲の権利の説明（LICENSE.txt） |
 
 - それぞれのフォルダに、zip（まとめてダウンロードする用）と、zipを展開したもの（ブラウザで読む用）を置いています
 - AIの結果が記事と違ってうまくいかないときは、ここのファイルを使って記事の続きを進めてください
@@ -23,6 +24,7 @@ Qiitaのアドベントカレンダー「[AIを使ってVirtualCastを使いこ�
 - 4日目・5日目の木は、VCIストレージ（保存場所）を使っています。保存場所はアップロードしたVCIごとに分かれています。かみのそらの商品ページから取得した木どうしはつながります。自分でアップロードした木は、自分でアップロードした木どうしでつながります
 - 5日目の蝶のキラキラは、Effekseer 公式サンプル「HATO-Springhascome」（作者：HATOさん、CC0）を使っています。使うときは「Effekseer / HATO」と書いてください
 - 7日目の9個は、デザインなしの試作です。改造して、自分のオリジナルにしてください。世界の的当て・お天気玉・ポストもVCIストレージを使っていて、保存場所はアップロードしたVCIごとに分かれます
+- 8日目のオリジナル曲（Blue Circuit・Starlight Dash・Midnight Overdrive）は、Claudeがプログラムで作った曲で、CC0 です。YouTube・ニコニコ動画のカセットに入っているのは譜面と動画IDだけで、曲と動画の権利はそれぞれの作者・権利者にあります。遊ぶときは、VirtualCast の Webページの「設定」→「Webビデオプレイヤー」に元の動画のURLを登録してください（動画IDの一覧は day08 の LICENSE.txt にあります）
 - 2日目の知識ファイル（docs/knowledge/）は、かみのそらがClaudeに調べてまとめてもらったものです。内容は無保証です。法律などの判断が必要なときは、元の資料や専門家に確認してください
 
 ## ライセンス

@@ -1,0 +1,33 @@
+リズムパネル（AIを使ってVirtualCastを使いこなす Advent Calendar 2026　8日目）
+作者：かみのそら（https://github.com/KAMINO-SORA）
+
+■ ライセンス
+- VCI（RhythmPanel.vci と3つのカセット）の3Dモデル・Luaスクリプト：CC0 1.0
+  https://creativecommons.org/publicdomain/zero/1.0/deed.ja
+- 本体とオリジナル曲カセットに入っている音：CC0 1.0
+  - Blue Circuit（本体の内蔵曲）
+  - TIMING CHECK（AUTO＝遅延の自動調整で鳴るクリック音）
+  - Starlight Dash、Midnight Overdrive（オリジナル曲カセット）
+  どれも Claude がプログラムで音を合成して作った曲です。他の方の音源・サンプルは使っていません。
+- 譜面のデータ：CC0 1.0
+
+自由にコピー・改造・再配布して使ってください（連絡は不要です）。
+作者が推奨・関与しているかのような表示はご遠慮ください。内容は無保証です。
+
+■ YouTube・ニコニコ動画のカセットについて
+- カセットに入っているのは、譜面（打点の時刻と場所）と動画IDだけです。動画・音は入っていません。
+- 遊ぶときは、ルームの Webビデオプレイヤーで元の動画を再生します。
+- 曲・動画の権利は、それぞれの作者・権利者にあります。CC0 は、わたしが作った譜面のデータにだけ付けています。
+- 収録している動画
+  YouTube：TktXD_FCLbg、Bt1PRJW-AOw、yqBBkLSuDq8、YJrkyocNHlw
+  ニコニコ動画：sm6619152、sm898310、sm4741655、sm45940373、sm38474517
+
+■ 楽曲の利用について
+VirtualCast 公式の「バーチャルキャストでの楽曲利用について」
+（https://virtualcast.jp/guide/article/music-usage/）では、動画プレイヤーで YouTube やニコニコ動画の動画を再生することや、自分で作った曲を使うことは申請不要とされています（2026年12月時点）。
+わたしはこれをもとに、このVCIは申請なしで遊べると考えていますが、断定はできません。
+カセットに自分の MP3／WAV を入れる場合などは、上のページを読んで、必要な申請・許諾をとってください。
+
+■ そのほか
+- 「VirtualCast」「YouTube」「ニコニコ動画」は各社の商標です。
+- わたしは法律の専門家ではありません。
