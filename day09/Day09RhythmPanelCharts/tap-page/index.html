@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rhythm Panel Chart Studio | リズムパネル譜面メーカー</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1d2330; --sub: #5d6676; --line: #dde1e8;
+    --accent: #2f6fde; --accent-weak: #e6eefc; --warn: #b45309; --ok: #15803d; --bad: #b91c1c;
+    --k-I: #9aa3b2; --k-A: #3b82f6; --k-B: #10b981; --k-S: #ef4444; --k-C: #a855f7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+  header { padding: 14px 20px; background: #fff; border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 0; color: var(--sub); font-size: 13px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 16px; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .card h2 { margin: 0 0 8px; font-size: 16px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row + .row { margin-top: 8px; }
+  input[type=text], input[type=number], select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  input[type=text] { min-width: 260px; }
+  button { font: inherit; font-size: 14px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: var(--bad); }
+  button:disabled { opacity: .45; cursor: default; }
+  .muted { color: var(--sub); font-size: 13px; }
+  .status { font-size: 13px; padding: 2px 8px; border-radius: 999px; background: #eef0f4; color: var(--sub); }
+  .status.ok { background: #e7f6ec; color: var(--ok); }
+  .status.warn { background: #fff3e0; color: var(--warn); }
+  #playerWrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #111; border-radius: 8px; overflow: hidden; margin-top: 10px; }
+  #playerWrap iframe, #playerWrap > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #mockScreen { display: flex; align-items: center; justify-content: center; color: #ddd; font-size: 22px; }
+  .clock { font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 600; }
+  #timeline { width: 100%; height: 92px; display: block; margin-top: 10px; background: #fafbfc; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tabs button { border-radius: 6px 6px 0 0; border-bottom: none; }
+  .tabs button.on { background: var(--accent-weak); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .panel { display: none; }
+  .panel.on { display: block; }
+  .keys { margin: 6px 0; padding: 0; list-style: none; font-size: 14px; }
+  .keys li { margin: 3px 0; }
+  kbd { display: inline-block; min-width: 26px; text-align: center; padding: 0 6px; border: 1px solid #b9c0cc; border-bottom-width: 2px; border-radius: 4px; background: #fff; font-family: inherit; font-size: 13px; }
+  .big { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stats { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 14px; margin-top: 8px; }
+  .stats div:nth-child(odd) { color: var(--sub); }
+  #flash { width: 84px; height: 84px; border-radius: 50%; background: #e9edf3; margin: 8px auto; transition: background .12s; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; }
+  #grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; max-width: 340px; margin: 8px auto; aspect-ratio: 1; }
+  #grid div { border-radius: 8px; background: #2a3140; position: relative; }
+  #grid div span { position: absolute; left: 5px; top: 2px; font-size: 11px; color: #8b94a7; }
+  .sectionNow { font-size: 20px; font-weight: 700; padding: 6px 10px; border-radius: 8px; background: #eef0f4; margin: 6px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 4px; text-align: left; vertical-align: middle; }
+  td select, td input { font-size: 13px; padding: 2px 4px; }
+  td button { font-size: 12px; padding: 2px 6px; white-space: nowrap; }
+  td:last-child, td:first-child { white-space: nowrap; }
+  td input[type=text] { min-width: 0; width: 64px; }
+  tr.cur { background: #fff8e1; }
+  .chip { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .log { font-size: 13px; max-height: 140px; overflow: auto; background: #fafbfc; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin-top: 8px; }
+  .help { font-size: 13px; color: var(--sub); }
+  .help summary { cursor: pointer; color: var(--ink); }
+  .meta { display: grid; gap: 6px; margin: 8px 0; font-size: 13px; }
+  .meta label { display: grid; gap: 2px; }
+  .meta label.check { display: flex; gap: 6px; align-items: center; }
+  .meta input[type=text], .meta textarea, .meta select { width: 100%; min-width: 0; font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; }
+  .otherUrl { display: none !important; }
+  .otherUrl.on { display: grid !important; }
+  details summary { cursor: pointer; margin-top: 6px; }
+  .note { font-size: 13px; background: #fff8e1; border: 1px solid #f3dfa6; border-radius: 6px; padding: 6px 8px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Rhythm Panel Chart Studio <span style="font-size:13px;font-weight:normal;color:var(--sub)">リズムパネル譜面メーカー</span></h1>
+  <p>動画を流しながらキーを押すと、その瞬間の「動画の時刻」を記録します。音をファイルにはしません。記録は Claude に渡して譜面にしてもらいます。</p>
+</header>
+
+<main>
+  <!-- 左：動画と時間の帯 -->
+  <section class="card">
+    <h2>動画</h2>
+    <div class="row">
+      <input type="text" id="videoInput" value="" placeholder="ここに動画のURLを貼る（例：https://www.youtube.com/watch?v=… ／ https://www.nicovideo.jp/watch/sm…）" aria-label="動画のURLまたはID" style="flex:1; min-width:320px">
+      <button id="loadVideo" class="primary">読み込む</button>
+      <span id="playerStatus" class="status">動画のURLを貼って「読み込む」</span>
+    </div>
+    <div class="muted">ニコニコ動画（sm…）と YouTube（11文字のID）に対応。ルームで流すのと同じ動画を使ってください。</div>
+    <div id="playerWrap"></div>
+    <div id="keyHint" class="note" style="display:none">動画の上をクリックすると、キーが動画に取られてしまうことがあります。再生・一時停止は下のボタンか <kbd>P</kbd> を使ってください（ページがキーを取り戻しました）。</div>
+    <div class="row" style="margin-top:8px">
+      <button id="btnPlay">▶ 再生</button>
+      <button id="btnPause">❚❚ 一時停止</button>
+      <button id="btnHead">⏮ 頭へ</button>
+      <button id="btnBack">−5秒</button>
+      <button id="btnFwd">＋5秒</button>
+      <span class="clock" id="clock">0:00.000</span>
+      <span class="muted" id="durLabel"></span>
+    </div>
+    <canvas id="timeline" width="1100" height="92" title="クリックするとその位置へ移動"></canvas>
+    <div class="muted">帯の見方：上の段＝構成表、中の段＝1回目（細い線が拍、太い色の線が区切り）、下の段＝2回目のタップ（プレビュー中は譜面の打点）。帯をクリックするとその位置へ移動、ドラッグすると範囲を選びます（薄い黄色）。</div>
+  </section>
+
+  <!-- 右：作業ごとのパネル -->
+  <section class="card">
+    <div class="tabs" id="tabs">
+      <button data-tab="calib" class="on">① ずれを測る</button>
+      <button data-tab="beat">② 1回目 拍と区切り</button>
+      <button data-tab="hit">③ 2回目 たたく</button>
+      <button data-tab="save">④ 保存</button>
+      <button data-tab="struct">⑤ 構成表の確認</button>
+      <button data-tab="preview">⑥ プレビュー</button>
+    </div>
+
+    <!-- ① ずれを測る -->
+    <div class="panel on" id="panel-calib">
+      <h2>① タップのずれを測る</h2>
+      <p class="help">人がキーを押すのは、音を聞いてから少し遅れます。一定のクリック音に合わせて押してもらい、平均で何ms遅れるかを測ります。動画の記録からは、あとでこの分を引きます。</p>
+      <ul class="keys">
+        <li>高い音が4回（準備）のあと、低い音が16回鳴ります。低い音に合わせて <kbd>Space</kbd></li>
+      </ul>
+      <div class="row">
+        <button id="calibStart" class="primary">測りはじめる</button>
+        <span id="calibState" class="muted"></span>
+      </div>
+      <div id="flash"></div>
+      <div class="stats">
+        <div>ずれ（今回）</div><div id="calibResult">—</div>
+        <div>使うずれ</div><div><input type="number" id="tapOffset" value="0" step="1" style="width:90px"> ms <span class="muted">（遅れが正。2〜3回測ると安定します）</span></div>
+      </div>
+      <div class="log" id="calibLog"></div>
+    </div>
+
+    <!-- ② 1回目 -->
+    <div class="panel" id="panel-beat">
+      <h2>② 1回目：拍と区切り</h2>
+      <p class="help">曲に合わせて、手拍子や首を振るところ（拍）を一定にたたき続けます。サビなどが始まるところでは、種類のキーも押します（小節の頭で押すと、小節の位置も分かります）。</p>
+      <ul class="keys">
+        <li><kbd>Space</kbd> 拍</li>
+        <li><kbd>0</kbd> 前奏・間奏・後奏　<kbd>1</kbd> Aメロ　<kbd>2</kbd> Bメロ　<kbd>3</kbd> サビ　<kbd>4</kbd> そのほか（Cメロ・落ちサビなど）</li>
+        <li><kbd>Backspace</kbd> 今の位置の直前の1つを消す（止めていても使えます）</li>
+        <li><kbd>P</kbd> 再生／一時停止　<kbd>Esc</kbd> 一時停止</li>
+        <li>時間の帯をドラッグすると範囲を選べます。<kbd>Delete</kbd> か下のボタンで、その範囲の記録を消せます</li>
+      </ul>
+      <div class="row">
+        <button class="primary" data-rec="beat" data-from="head">頭から記録する</button>
+        <button data-rec="beat" data-from="here">今の位置から記録する</button>
+        <button data-cut="beat" class="danger">今の位置より後ろを消す</button>
+      </div>
+      <div class="row">
+        <button data-selcut="beat" class="danger">選んだ範囲を消す</button>
+        <span class="muted selLabel">範囲：選んでいません</span>
+      </div>
+      <div id="flashBeat" class="sectionNow" style="text-align:center">—</div>
+      <div class="stats">
+        <div>状態</div><div id="beatState">止まっています</div>
+        <div>拍の数</div><div id="beatCount">0</div>
+        <div>テンポの目安</div><div id="beatBpm">—</div>
+        <div>区切り</div><div id="beatMarkers">—</div>
+      </div>
+    </div>
+
+    <!-- ③ 2回目 -->
+    <div class="panel" id="panel-hit">
+      <h2>③ 2回目：たたきたいところ全部</h2>
+      <p class="help">曲を聴きながら、「ここをたたきたい」と思った瞬間に押します。ドラムでも歌でも、気持ちよいと思う音ならなんでもかまいません。どのマスにするかは Claude が決めます。</p>
+      <ul class="keys">
+        <li><kbd>Space</kbd> <kbd>F</kbd> <kbd>J</kbd> どれでも「たたく」（両手で交互に押すと速いところも追えます）</li>
+        <li><kbd>Backspace</kbd> 今の位置の直前の1つを消す（止めていても使えます）</li>
+        <li><kbd>P</kbd> 再生／一時停止　<kbd>Esc</kbd> 一時停止</li>
+        <li>時間の帯をドラッグすると範囲を選べます。<kbd>Delete</kbd> か下のボタンで、その範囲の記録を消せます</li>
+      </ul>
+      <div class="row">
+        <button class="primary" data-rec="hit" data-from="head">頭から記録する</button>
+        <button data-rec="hit" data-from="here">今の位置から記録する</button>
+        <button data-cut="hit" class="danger">今の位置より後ろを消す</button>
+      </div>
+      <div class="row">
+        <button data-selcut="hit" class="danger">選んだ範囲を消す</button>
+        <span class="muted selLabel">範囲：選んでいません</span>
+      </div>
+      <div id="flashHit" class="sectionNow" style="text-align:center">—</div>
+      <div class="stats">
+        <div>状態</div><div id="hitState">止まっています</div>
+        <div>タップの数</div><div id="hitCount">0</div>
+        <div>密度</div><div id="hitDensity">—</div>
+        <div>最短の間隔</div><div id="hitMin">—</div>
+      </div>
+      <div class="note">目安：HARD は 2.6 打/秒。届かなくても大丈夫です。届かない分は Claude と相談して決めます。</div>
+    </div>
+
+    <!-- ④ 保存 -->
+    <div class="panel" id="panel-save">
+      <h2>④ 記録を保存する</h2>
+      <p class="help">ずれ・1回目・2回目を1つのファイル（<code>動画ID-taps.json</code>）にまとめて保存します。このファイルを Claude Code に渡して、「構成表を作って」と頼みます。記録はブラウザにも自動で残りますが、念のためファイルにしてください。</p>
+      <div class="row">
+        <button id="saveTaps" class="primary">タップの記録を保存</button>
+        <label><button id="loadTapsBtn">記録を読み込む</button><input type="file" id="loadTaps" accept=".json,application/json" hidden></label>
+      </div>
+      <div class="stats" id="saveSummary"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="clearAll" class="danger">この動画の記録をすべて消す</button>
+        <span id="clearState" class="muted"></span>
+      </div>
+    </div>
+
+    <!-- ⑤ 構成表 -->
+    <div class="panel" id="panel-struct">
+      <h2>⑤ 構成表の確認</h2>
+      <p class="help">Claude が出した構成表（<code>動画ID-structure.json</code>）を読み込み、動画と一緒に再生して確かめます。区切りの位置・種類（Aメロ・サビなど）・同じメロディかどうかを見て、違っていたらここで直して保存し、Claude に返します。</p>
+      <div class="row">
+        <label><button id="loadStructBtn" class="primary">構成表を読み込む</button><input type="file" id="loadStruct" accept=".json,application/json" hidden></label>
+        <button id="saveStruct">直した構成表を保存</button>
+      </div>
+      <div class="muted" id="structInfo"></div>
+      <div class="sectionNow" id="sectionNow">—</div>
+      <div class="row">
+        <button id="splitHere">今の位置で区間を分ける</button>
+        <label class="muted"><input type="checkbox" id="snapBar" checked> 小節の頭にそろえる</label>
+      </div>
+      <div style="max-height:320px; overflow:auto; margin-top:8px">
+        <table>
+          <thead><tr><th>開始</th><th>種類</th><th title="同じ印の区間は、同じメロディとして同じたたき方になります">同じメロディ</th><th></th></tr></thead>
+          <tbody id="structBody"></tbody>
+        </table>
+      </div>
+      <p class="muted">「同じメロディ」に同じ印（例：S）が付いた区間は、最初の区間と同じたたき方になります。違うメロディなら印を変える（例：S と S2）か、空にしてください。<br>「区切り←今」は、その区間の始まりを今の再生位置へ動かします。区切りが足りないときは、その位置で「今の位置で区間を分ける」。<br>直したら「直した構成表を保存」して、そのファイルを Claude に渡します。</p>
+    </div>
+
+    <!-- ⑥ プレビュー -->
+    <div class="panel" id="panel-preview">
+      <h2>⑥ 譜面のプレビュー</h2>
+      <p class="help">譜面のJSON（EASY・NORMAL・HARD）を読み込むと、動画に合わせてマスが光ります。音と光が合っているかを、VRに入る前に確かめられます。</p>
+      <div class="row">
+        <label><button id="loadChartBtn" class="primary">譜面を読み込む（複数可）</button><input type="file" id="loadChart" accept=".json,application/json" multiple hidden></label>
+        <select id="chartSelect"></select>
+        <button id="clearCharts">読み込んだ譜面を外す</button>
+      </div>
+      <div id="grid"></div>
+      <div class="row">
+        <label class="muted"><input type="checkbox" id="clickOn" checked> 打点で音を鳴らす</label>
+      </div>
+      <div class="row">
+        <span class="muted">全体を</span>
+        <input type="range" id="previewShift" min="-300" max="300" step="10" value="0" style="width:180px">
+        <span id="previewShiftLabel" class="muted">0 ms</span>
+      </div>
+      <div class="muted">右へ動かすと光が遅く、左へ動かすと早くなります。合う値が見つかったら、Claude に「全体を◯ms遅らせて（早めて）」と頼むか、エディターの「全体を早める／遅らせる」で直します。</div>
+      <div class="stats" id="chartStats"></div>
+      <h2 style="margin-top:16px">カセット（.vci）を保存</h2>
+      <p class="help">読み込んだ譜面を、そのまま1本のカセットにします。同じ曲の EASY・NORMAL・HARD は1曲にまとまります（動画の曲は1本に5曲まで）。中身はキットの <code>build.py</code> と同じものを、ブラウザの中で動かしています。</p>
+      <details id="metaBox" open>
+        <summary><b>VCI の情報</b>（VirtualCast で表示される情報。作者は必ず入れてください）</summary>
+        <div class="meta">
+          <label>タイトル<input type="text" id="mTitle" placeholder="例：リズムパネル カセット / 白金ディスコ"></label>
+          <label><span>作者 <span style="color:var(--bad)">*必須</span></span><input type="text" id="mAuthor" placeholder="あなたの名前"></label>
+          <label>バージョン<input type="text" id="mVersion" value="1.0.0"></label>
+          <label>連絡先（任意）<input type="text" id="mContact" placeholder="例：X（Twitter）のID、メールなど"></label>
+          <label>参照先（任意）<input type="text" id="mReference" placeholder="例：記事や配布ページのURL"></label>
+          <label>説明<textarea id="mDesc" rows="3"></textarea></label>
+          <label>モデルのライセンス<select id="mModelLic"></select></label>
+          <label class="otherUrl" id="mModelUrlBox">モデルのライセンスURL<input type="text" id="mModelUrl" placeholder="https://…"></label>
+          <label>スクリプトのライセンス<select id="mScriptLic"></select></label>
+          <label class="otherUrl" id="mScriptUrlBox">スクリプトのライセンスURL<input type="text" id="mScriptUrl" placeholder="https://…"></label>
+          <label class="check"><input type="checkbox" id="mDebug"> スクリプトのデバッグ表示を有効にする（ふつうは外す）</label>
+          <div class="muted">タイトルと説明が空のときは、読み込んだ譜面の曲名から自動で入れます。作者・連絡先・ライセンスは次回のために覚えておきます。</div>
+        </div>
+      </details>
+      <div class="row">
+        <button id="saveVci" class="primary">カセット（.vci）を保存</button>
+        <span id="vciState" class="muted"></span>
+      </div>
+      <div class="muted">はじめて押したときは、ブラウザで Python を準備するので10秒ほどかかります。</div>
+    </div>
+  </section>
+</main>
+<footer style="max-width:1180px;margin:0 auto 24px;padding:0 16px;font-size:12px;color:var(--sub);line-height:1.7">
+  <hr style="border:none;border-top:1px solid var(--line);margin:8px 0 10px">
+  <div>Rhythm Panel Chart Studio（リズムパネル譜面メーカー）　<a href="https://rhythm-panel-studio.kamino-sora.workers.dev/">rhythm-panel-studio.kamino-sora.workers.dev</a>　作者：かみのそら　ライセンス：<a href="https://opensource.org/license/MIT-0" target="_blank" rel="noopener">MIT-0</a>　※ VirtualCast 公式とは関係のない、個人の道具です</div>
+  <div>タップの記録・構成表・譜面は、あなたのブラウザの中だけで扱います。どこにも送りません（保存はあなたのPCへのダウンロードと、このブラウザの中だけ）。</div>
+  <div>動画はニコニコ動画・YouTube の公式の埋め込みプレイヤーで再生します。音をファイルにすることはしません。曲の権利は、その曲の作者・権利者にあります。</div>
+  <div>「カセット（.vci）を保存」では、<a href="https://pyodide.org/" target="_blank" rel="noopener">Pyodide</a>（MPL-2.0）を cdn.jsdelivr.net から読み込み、ブラウザの中で Python を動かします。</div>
+</footer>
+
+<!--KIT-SOURCES-BEGIN-->
+<script type="application/json" id="kitSources">{"files": {"build.py": "\"\"\"Generate a rhythm-panel VCI from one or more 5×5 charts and audio files.\"\"\"\nimport argparse\nfrom array import array\nimport hashlib\nimport io\nimport json\nimport math\nfrom pathlib import Path\nimport re\nimport struct\nimport sys\nimport wave\n\nROOT = Path(__file__).resolve().parent.parent\nVERSION = \"0.11.7\"\nCASSETTE_VERSION = \"1.2.3\"\nVIDEO_CASSETTE_VERSION = \"0.4.3\"\nNICONICO_CASSETTE_VERSION = \"0.5.0\"\nLEVELS = (\"EASY\", \"NORMAL\", \"HARD\")\nGEOMETRY = dict(pitch=.115, halfPad=.049, corner=.012, hitDepth=.052, spawnLift=.15)\nRADIUS = .64\nSAMPLE_RATE = 24000\n# Color scheme: pearl-white body, deep-navy pads and displays, aqua accents.\nPALETTE = dict(\n    frame=[.93, .94, .97], trim=[.20, .78, .82], bezel=[.70, .78, .92], pad=[.13, .17, .32],\n    cueIdle=[.30, .37, .56], display=[.10, .14, .26], controlBase=[.14, .19, .33],\n    # Buttons: one navy face for all, START filled aqua, STOP muted until a round is playing.\n    # The role is shown only by a thin line on the top edge.\n    button=[.22, .28, .46], play=[.13, .72, .74], locked=[.27, .31, .44],\n    accentAqua=[.20, .78, .82], accentRank=[.66, .58, .95], accentSoft=[.55, .64, .86], accentMove=[.98, .70, .28],\n)\nBUTTON = lambda accent: (PALETTE[\"button\"], PALETTE[accent])\nSIDE_ARC, BOTTOM_Y = .40, -.355\n# name, two-line label (English / Japanese), arc position along the curve, y, half width, half height, color\n# Left: song selection. Right: play and adjustments. Bottom: move and height.\nCONTROLS = (\n    (\"SongSelect\", (\"SONG\", \"曲をかえる\"), -SIDE_ARC, .200, .068, .045, BUTTON(\"accentAqua\")),\n    (\"LevelSelect\", (\"LEVEL\", \"むずかしさ\"), -SIDE_ARC, .095, .068, .045, BUTTON(\"accentAqua\")),\n    (\"ModeSelect\", (\"MODE\", \"曲の長さ\"), -SIDE_ARC, -.010, .068, .045, BUTTON(\"accentAqua\")),\n    (\"GenreSelect\", (\"GENRE\", \"ジャンル\"), -SIDE_ARC, -.115, .068, .045, BUTTON(\"accentAqua\")),\n    (\"Start\", (\"START\", \"スタート\"), SIDE_ARC, .220, .068, .046, (PALETTE[\"play\"], PALETTE[\"accentAqua\"])),\n    (\"Stop\", (\"■ STOP\", \"ストップ\"), SIDE_ARC, .124, .068, .046, (PALETTE[\"locked\"], PALETTE[\"accentSoft\"])),\n    (\"RankOpen\", (\"RANK\", \"ランキング\"), SIDE_ARC, .036, .068, .036, BUTTON(\"accentRank\")),\n    (\"SyncEarlier\", (\"EARLY\", \"判定を早く\"), SIDE_ARC, -.048, .068, .036, BUTTON(\"accentSoft\")),\n    (\"SyncLater\", (\"LATE\", \"判定を遅く\"), SIDE_ARC, -.132, .068, .036, BUTTON(\"accentSoft\")),\n    (\"SyncCalibrate\", (\"AUTO\", \"自動調整\"), SIDE_ARC, -.216, .068, .036, BUTTON(\"accentAqua\")),\n    (\"Move\", (\"≡ MOVE\", \"つかんで移動\"), -.130, BOTTOM_Y, .100, .036, BUTTON(\"accentMove\")),\n    (\"HeightDown\", (\"▼ DOWN\", \"低くする\"), .065, BOTTOM_Y, .066, .036, BUTTON(\"accentSoft\")),\n    (\"HeightUp\", (\"▲ UP\", \"高くする\"), .205, BOTTOM_Y, .066, .036, BUTTON(\"accentSoft\")),\n)\nRANK_BOARD = dict(angle=1.09, width=.46, height=.50, y=.035)\n# Cassette shell colors by sound source (MiniDisc-style cassette).\nCASSETTE_COLORS = dict(youtube=[.88, .22, .24], niconico=[.20, .46, .90], mixed=[.62, .30, .78],\n                       audio=[.98, .80, .18])\n\n\ndef arc_pose(arc, toward=0.0):\n    \"\"\"Point on the panel curve at arc length `arc`, `toward` meters closer to the player.\"\"\"\n    angle = arc / RADIUS\n    radius = RADIUS - toward\n    return angle, radius * math.sin(angle), RADIUS - radius * math.cos(angle)\n\n\ndef yaw_quat(angle):\n    \"\"\"glTF rotation that turns a face on the curve toward the player (center of the curve).\"\"\"\n    return [0, math.sin(-angle / 2), 0, math.cos(-angle / 2)]\n\n\ndef text_width(text, size):\n    \"\"\"Rough rendered width in meters (Latin ~0.082 m per char per size unit, CJK/symbols ~0.15).\"\"\"\n    return sum((.082 if ord(ch) < 0x2000 else .15) * size for ch in text)\n\n\ndef fit_label(english, japanese, width, height, top=.24):\n    \"\"\"Font size for a two-line button label that stays inside the button.\"\"\"\n    usable = width * .84\n    big = min(top, usable / max(text_width(english, 1), 1e-6), height * .9 / (.1 * 1.25 * 1.6))\n    small = min(big * .62, usable / max(text_width(japanese, 1), 1e-6))\n    return round(big, 3), max(30, int(100 * small / big))\n\n\ndef column_pose(column):\n    angle = (column - 2) * GEOMETRY[\"pitch\"] / RADIUS\n    return angle, RADIUS * math.sin(angle), RADIUS * (1 - math.cos(angle))\n\n\ndef partner_pads(notes, ms):\n    \"\"\"A second pad for a two-hand hit at ms: the other side of the same row, away from the notes around it.\"\"\"\n    group = [pad for time, pad in notes if time == ms]\n    if len(group) != 1:\n        return []\n    near = {pad for time, pad in notes if time != ms and abs(time - ms) <= 600}\n    row, col = divmod(group[0] - 1, 5)\n    for r in (row, row - 1, row + 1):\n        for c in ((4 - col, 0, 4) if col != 2 else (0, 4)):\n            pad = r * 5 + c + 1\n            if 0 <= r <= 4 and abs(c - col) >= 2 and pad not in near:\n                return [pad]\n    return []\n\n\ndef demo():\n    notes = []\n    paths = (\n        (13, 12, 14, 17, 9, 13, 7, 19),\n        (7, 9, 17, 19, 11, 15, 12, 14),\n        (6, 10, 2, 4, 22, 24, 16, 20),\n        (3, 8, 13, 18, 23, 17, 9, 13),\n    )\n    samples = [0.0] * (60 * SAMPLE_RATE)\n\n    def tone(start, duration, frequency, gain, sweep=0):\n        offset = round(start * SAMPLE_RATE)\n        count = round(duration * SAMPLE_RATE)\n        for index in range(min(count, len(samples) - offset)):\n            t = index / SAMPLE_RATE\n            envelope = min(1, t / .008) * (1 - index / count) ** 2\n            angle = 2 * math.pi * (frequency * t + sweep * t * t)\n            samples[offset + index] += gain * envelope * (math.sin(angle) + .18 * math.sin(2 * angle))\n\n    for beat in range(120):\n        start = beat / 2\n        root = (110, 130.81, 146.83, 98)[(beat // 8) % 4]\n        tone(start, .28, root, .27)\n        tone(start, .12, 110 if beat % 2 == 0 else 250, .24, -240)\n        tone(start + .25, .055, 1900, .085, -1300)\n        if 4 <= beat < 118:\n            pad = paths[(beat // 16) % len(paths)][beat % 8]\n            notes.append([beat * 500, pad])\n            tone(start, .25, root * (2, 2.5, 3, 4)[pad % 4], .31)\n            if beat >= 52 and beat % 8 == 7:\n                notes.append([beat * 500 + 250, 26 - pad if pad != 13 else 12])\n                tone(start + .25, .17, root * 3.5, .29)\n    # Both hands at the start of every 16-beat phrase from the second one, and on the last note.\n    times = sorted({ms for ms, _ in notes})\n    for ms in [beat * 500 for beat in range(20, 118, 16)] + [times[-1]]:\n        notes.extend([ms, pad] for pad in partner_pads(notes, ms))\n    notes.sort()\n    out = io.BytesIO()\n    pcm = array(\"h\", (round(sample * 28000) for sample in samples))\n    if sys.byteorder != \"little\":\n        pcm.byteswap()\n    with wave.open(out, \"wb\") as stream:\n        stream.setparams((1, 2, SAMPLE_RATE, 0, \"NONE\", \"not compressed\"))\n        stream.writeframes(pcm.tobytes())\n    return dict(version=1, title=\"Blue Circuit\", durationMs=60000, notes=notes), out.getvalue()\n\n\nCALIBRATION_TITLE = \"TIMING CHECK\"\n\n\ndef calibration():\n    \"\"\"Click track for the timing check (AUTO): 4 count-in clicks, then 12 clicks.\n    The taps alternate between the pads left and right of the center, one second apart,\n    so each hand has two seconds to lift and tap again.\"\"\"\n    rate, beat, first = 24000, 1.0, 1.0\n    count_in, taps = 4, 12\n    pads = (12, 14)\n    length = first + (count_in + taps) * beat + .9\n    samples = [0.0] * int(length * rate)\n    notes = []\n    for i in range(count_in + taps):\n        start = first + i * beat\n        tap = i >= count_in\n        if tap:\n            notes.append([round(start * 1000), pads[(i - count_in) % 2]])\n        frequency, gain = (1400, .55) if tap else (900, .35)\n        offset = round(start * rate)\n        for n in range(int(.035 * rate)):\n            t = n / rate\n            envelope = min(1, t / .001) * math.exp(-t / .008)\n            samples[offset + n] += gain * envelope * math.sin(2 * math.pi * frequency * t)\n    out = io.BytesIO()\n    pcm = array(\"h\", (round(max(-1, min(1, sample)) * 30000) for sample in samples))\n    if sys.byteorder != \"little\":\n        pcm.byteswap()\n    with wave.open(out, \"wb\") as stream:\n        stream.setparams((1, 2, rate, 0, \"NONE\", \"not compressed\"))\n        stream.writeframes(pcm.tobytes())\n    chart = dict(version=1, title=CALIBRATION_TITLE, difficulty=\"EASY\",\n                 durationMs=round(len(samples) * 1000 / rate), notes=notes)\n    return chart, out.getvalue()\n\n\ndef mp3_duration(audio):\n    start, end = 0, len(audio)\n    while audio[start:start + 3] == b\"ID3\" and start + 10 <= end:\n        size = 0\n        for byte in audio[start + 6:start + 10]:\n            if byte & 128:\n                raise ValueError(\"Invalid MP3 ID3 header\")\n            size = size * 128 + byte\n        footer = 10 if audio[start + 3] == 4 and audio[start + 5] & 16 else 0\n        start += 10 + size + footer\n    if end >= 128 and audio[-128:-125] == b\"TAG\":\n        end -= 128\n    seconds = 0.0\n    while start + 4 <= end:\n        header = int.from_bytes(audio[start:start + 4], \"big\")\n        version, layer = (header >> 19) & 3, (header >> 17) & 3\n        bitrate, rate = (header >> 12) & 15, (header >> 10) & 3\n        if header >> 21 != 2047 or version == 1 or layer != 1 or not 1 <= bitrate <= 14 or rate == 3:\n            raise ValueError(\"Expected complete, framed MPEG Layer III audio\")\n        rates = (44100, 48000, 32000)\n        hz = rates[rate] // {3: 1, 2: 2, 0: 4}[version]\n        kbps = ((32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320)\n                if version == 3 else (8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160))\n        samples = 1152 if version == 3 else 576\n        start += samples * kbps[bitrate - 1] * 1000 // (hz * 8) + ((header >> 9) & 1)\n        seconds += samples / hz\n    if start != end or not seconds:\n        raise ValueError(\"MP3 audio is truncated or has unsupported trailing metadata\")\n    return seconds * 1000\n\n\ndef validate(chart, audio):\n    if not isinstance(chart, dict) or type(chart.get(\"version\")) is not int or chart[\"version\"] != 1:\n        raise ValueError(\"Expected chart version 1\")\n    title = chart.get(\"title\")\n    if (not isinstance(title, str) or not 1 <= len(title.strip()) <= 48\n            or any(ord(char) < 32 or ord(char) == 127 for char in title)):\n        raise ValueError(\"Title must contain 1–48 characters on one line\")\n    duration = chart.get(\"durationMs\")\n    if type(duration) is not int or not 100 <= duration <= 600000:\n        raise ValueError(\"Chart duration must be 100–600000 ms\")\n    notes = chart.get(\"notes\")\n    if not isinstance(notes, list) or not 1 <= len(notes) <= 5000:\n        raise ValueError(\"Chart must contain 1–5000 notes\")\n    seen = set()\n    for note in notes:\n        if (not isinstance(note, list) or len(note) != 2 or any(type(x) is not int for x in note)\n                or not 0 <= note[0] < duration or not 1 <= note[1] <= 25):\n            raise ValueError(\"Each note must be [milliseconds before song end, pad 1–25]\")\n        entry = tuple(note)\n        if entry in seen:\n            raise ValueError(f\"Duplicate note: {note}\")\n        seen.add(entry)\n    video_id = chart.get(\"videoId\")\n    if audio is None:\n        start = chart.get(\"videoStartMs\", 0)\n        source = chart.get(\"videoSource\", \"youtube\")\n        if source not in (\"youtube\", \"niconico\"):\n            raise ValueError(\"videoSource must be youtube or niconico\")\n        pattern = r\"sm[0-9]{1,12}\" if source == \"niconico\" else r\"[A-Za-z0-9_-]{11}\"\n        if not isinstance(video_id, str) or not re.fullmatch(pattern, video_id):\n            raise ValueError(f\"Invalid {source} videoId\")\n        if type(start) is not int or not 0 <= start <= 86400000:\n            raise ValueError(\"videoStartMs must be an integer in the range 0–86400000\")\n        mime, tolerance, measured = None, 0, duration\n    elif any(key in chart for key in (\"videoId\", \"videoStartMs\", \"videoSource\")):\n        raise ValueError(\"Use --video-chart for charts tied to a video\")\n    elif audio.startswith(b\"RIFF\"):\n        mime, tolerance = \"audio/wav\", 2\n        with wave.open(io.BytesIO(audio), \"rb\") as stream:\n            if stream.getsampwidth() != 2 or stream.getnchannels() not in (1, 2):\n                raise ValueError(\"Use a 16-bit PCM mono or stereo WAV\")\n            frames = stream.getnframes()\n            measured = frames * 1000 / stream.getframerate()\n            if len(stream.readframes(frames)) != frames * stream.getnchannels() * 2:\n                raise ValueError(\"WAV is truncated\")\n    else:\n        mime, tolerance = \"audio/mp3\", 120  # Frame metadata includes encoder priming and padding.\n        measured = mp3_duration(audio)\n    if abs(measured - duration) > tolerance:\n        raise ValueError(f\"Chart and audio durations differ ({duration} vs {measured:.0f} ms)\")\n    track = dict(title=title.strip(), durationMs=duration, notes=sorted(notes))\n    if \"difficulty\" in chart:\n        if chart[\"difficulty\"] not in LEVELS:\n            raise ValueError(\"Difficulty must be EASY, NORMAL or HARD\")\n        track[\"difficulty\"] = chart[\"difficulty\"]\n    if audio is None:\n        track.update(videoId=video_id, videoStartMs=start)\n        if source == \"niconico\":\n            track[\"videoSource\"] = source\n    fingerprint = hashlib.sha256(json.dumps(track, sort_keys=True).encode() + (audio or b\"\")).hexdigest()\n    rank_tag = chart.get(\"rankingTag\", \"RP1\" + fingerprint[:12])\n    if not isinstance(rank_tag, str) or not re.fullmatch(r\"RP1[0-9a-f]{12}\", rank_tag):\n        raise ValueError(\"Invalid rankingTag\")\n    track[\"rankTag\"] = rank_tag\n    if \"shortEndMs\" in chart:\n        short_end = chart[\"shortEndMs\"]\n        if type(short_end) is not int or not 500 < short_end < duration:\n            raise ValueError(\"shortEndMs must be an integer between 500 ms and the end of the chart\")\n        track[\"shortEndMs\"] = short_end\n    return track, mime\n\n\ndef lua_source(tracks, controls, cassette):\n    songs = []\n    for track in tracks:\n        title = track[\"title\"].replace(\"\\\\\", \"\\\\\\\\\").replace('\"', '\\\\\"')\n        charts = []\n        for chart in track[\"charts\"]:\n            notes = \",\\n\".join(\"    {%d, %d}\" % tuple(note) for note in chart[\"notes\"])\n            difficulty = chart.get(\"difficulty\", \"NORMAL\")\n            short_tag = f'shortTag = \"{chart[\"shortTag\"]}\", ' if \"shortTag\" in chart else \"\"\n            charts.append(f'{{level = \"{difficulty}\", rankTag = \"{chart[\"rankTag\"]}\", {short_tag}'\n                          f'durationMs = {chart[\"durationMs\"]}, notes = {{\\n{notes}\\n}}}}')\n        video = (f'videoId = \"{track[\"videoId\"]}\", videoStartMs = {track[\"videoStartMs\"]}, '\n                 if track.get(\"videoId\") else \"\")\n        if track.get(\"videoSource\") == \"niconico\":\n            video += 'videoSource = \"niconico\", '\n        short_end = f'shortEndMs = {track[\"shortEndMs\"]}, ' if \"shortEndMs\" in track else \"\"\n        calibration_flag = \"calibration = true, \" if track.get(\"calibration\") else \"\"\n        songs.append(f'{{title = \"{title}\", {calibration_flag}{video}{short_end}charts = {{{\", \".join(charts)}}}}}')\n    tracks_lua = f'local tracks = {{{\", \".join(songs)}}}\\n'.encode()\n    shared = b\"\\n\".join((ROOT / \"Source\" / name).read_bytes()\n                       for name in (\"cassette_protocol.lua\", \"audio_levels.lua\")) + b\"\\n\"\n    if cassette:\n        return tracks_lua + shared + (ROOT / \"Source/cassette_player.lua\").read_bytes()\n    geometry = \", \".join(f\"{name} = {value}\" for name, value in GEOMETRY.items())\n    columns = []\n    for column in range(5):\n        angle, x, z = column_pose(column)\n        columns.append(f\"{{x = {x:.12f}, z = {-z:.12f}, c = {math.cos(angle):.12f}, s = {math.sin(angle):.12f}}}\")\n    docks = []\n    for name, _, arc, y, *_ in controls:\n        angle, x, toward = arc_pose(arc)\n        docks.append(f\"{name} = {{x = {x:.6f}, y = {y}, t = {toward:.6f}, yaw = {math.degrees(angle):.4f}}}\")\n    angle, x, toward = arc_pose(RADIUS * RANK_BOARD[\"angle\"])\n    docks.append(f\"RankBoard = {{x = {x:.6f}, y = {RANK_BOARD['y']}, t = {toward:.6f}, yaw = {math.degrees(angle):.4f}, \"\n                 f\"detachable = true}}\")\n    docks = \", \".join(docks)\n    header = (f'local geometry = {{{geometry}}}\\nlocal columns = {{{\", \".join(columns)}}}\\n'\n              f'local controlDocks = {{{docks}}}\\n')\n    scripts = (\"cassette_reader.lua\", \"video.lua\", \"ranking.lua\", \"spectator.lua\", \"main.lua\")\n    return header.encode() + tracks_lua + shared + b\"\\n\".join(\n        (ROOT / \"Source\" / script).read_bytes() for script in scripts)\n\n\ndef box_data():\n    faces = (\n        ((1, 0, 0), (0, 1, 0), (0, 0, 1)),\n        ((-1, 0, 0), (0, -1, 0), (0, 0, 1)),\n        ((0, 1, 0), (0, 0, 1), (1, 0, 0)),\n        ((0, -1, 0), (0, 0, -1), (1, 0, 0)),\n        ((0, 0, 1), (1, 0, 0), (0, 1, 0)),\n        ((0, 0, -1), (-1, 0, 0), (0, 1, 0)),\n    )\n    positions, normals, indices = [], [], []\n    for normal, u, v in faces:\n        start = len(positions) // 3\n        for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):\n            positions.extend((n + a * x + b * y) / 2 for n, x, y in zip(normal, u, v))\n            normals.extend(normal)\n        indices.extend(start + i for i in (0, 1, 2, 0, 2, 3))\n    return positions, normals, indices\n\n\ndef mesh_data(faces):\n    positions, normals, indices = [], [], []\n    for points in faces:\n        a, b, c = points[:3]\n        ux, uy, uz = (b[i] - a[i] for i in range(3))\n        vx, vy, vz = (c[i] - a[i] for i in range(3))\n        normal = (uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx)\n        length = math.sqrt(sum(value * value for value in normal))\n        start = len(positions) // 3\n        for point in points:\n            positions.extend(point)\n            normals.extend(value / length for value in normal)\n        for i in range(1, len(points) - 1):\n            indices.extend((start, start + i, start + i + 1))\n    return positions, normals, indices\n\n\ndef pad_data(half=None, corner=None, front_z=.017, back_z=-.020):\n    h = GEOMETRY[\"halfPad\"] if half is None else half\n    inset = h - (GEOMETRY[\"corner\"] if corner is None else corner)\n    outline = ((-inset, -h), (inset, -h), (h, -inset), (h, inset),\n               (inset, h), (-inset, h), (-h, inset), (-h, -inset))\n    front = [(x, y, front_z) for x, y in outline]\n    back = [(x, y, back_z) for x, y in outline]\n    faces = [front, list(reversed(back))]\n    for i in range(len(outline)):\n        j = (i + 1) % len(outline)\n        faces.append([back[i], back[j], front[j], front[i]])\n    return mesh_data(faces)\n\n\ndef curved_segment(y, height, arc0, arc1, front, back, segments=8):\n    \"\"\"A slab that follows the panel curve between two arc positions.\"\"\"\n    rings = []\n    for i in range(segments + 1):\n        angle = (arc0 + (arc1 - arc0) * i / segments) / RADIUS\n        def point(level, depth):\n            return ((RADIUS - depth) * math.sin(angle), y + level * height / 2,\n                    RADIUS - (RADIUS - depth) * math.cos(angle))\n        rings.append([point(-1, front), point(1, front), point(1, back), point(-1, back)])\n    faces = [rings[0], list(reversed(rings[-1]))]\n    for left, right in zip(rings, rings[1:]):\n        for i in range(4):\n            j = (i + 1) % 4\n            faces.append([left[i], right[i], right[j], left[j]])\n    return mesh_data(faces)\n\n\ndef curved_band(y, height, width, crown, front, back, segments=16):\n    rings = []\n    for i in range(segments + 1):\n        across = 2 * i / segments - 1\n        angle = across * width / (2 * RADIUS)\n        center_y = y + crown * (1 - across ** 2)\n        def point(level, depth):\n            return ((RADIUS - depth) * math.sin(angle), center_y + level * height / 2,\n                    RADIUS - (RADIUS - depth) * math.cos(angle))\n        rings.append([point(-1, front), point(1, front), point(1, back), point(-1, back)])\n    faces = [rings[0], list(reversed(rings[-1]))]\n    for left, right in zip(rings, rings[1:]):\n        for i in range(4):\n            j = (i + 1) % 4\n            faces.append([left[i], right[i], right[j], left[j]])\n    return mesh_data(faces)\n\n\ndef text_node(name, value, y, size, height, z=.038, width=.49, x=0, alignment=514,\n              font=\"Liberation Sans\", rich_text=False, color=(1, 1, 1), rotation=None, overflow=0):\n    rect = dict(anchorMin=[.5, .5], anchorMax=[.5, .5], anchoredPosition=[x, y],\n                pivot=[.5, .5], sizeDelta=[width, height])\n    rgba = [*color, 1]\n    label = dict(fontName=font, text=value, fontSize=size, alignment=alignment, overflowMode=overflow,\n                 color=rgba, richText=rich_text, enableWordWrapping=False,\n                 enableKerning=True, margin=[0, 0, 0, 0],\n                 **{corner + \"Color\": rgba for corner in\n                    (\"topLeft\", \"topRight\", \"bottomLeft\", \"bottomRight\")})\n    node = dict(name=name, translation=[x, y, z], extensions={\n        \"VCAST_vci_rectTransform\": {\"rectTransform\": rect}, \"VCAST_vci_text\": {\"text\": label},\n    })\n    if rotation:\n        node[\"rotation\"] = rotation\n    return node\n\n\ndef build(inputs, cassette=False, meta=None):\n    if not cassette and all(audio is not None for _, audio in inputs):\n        inputs = list(inputs) + [calibration()]\n    groups = {}\n    video_cassette = all(audio is None for _, audio in inputs)\n    if any(audio is None for _, audio in inputs) and not (cassette and video_cassette):\n        raise ValueError(\"Package video charts in a separate cassette\")\n    for data, audio in inputs:\n        chart, mime = validate(data, audio)\n        key = (chart[\"title\"], (chart.get(\"videoSource\"), chart[\"videoId\"], chart[\"videoStartMs\"]) if audio is None\n               else hashlib.sha256(audio).digest())\n        track = groups.setdefault(key, dict(title=chart[\"title\"], audio=audio, mime=mime, charts=[],\n                                             videoId=chart.get(\"videoId\"), videoStartMs=chart.get(\"videoStartMs\"),\n                                             videoSource=chart.get(\"videoSource\")))\n        level = chart.get(\"difficulty\", \"NORMAL\")\n        if any(existing.get(\"difficulty\", \"NORMAL\") == level for existing in track[\"charts\"]):\n            raise ValueError(f\"Duplicate difficulty for {chart['title']}: {level}\")\n        track[\"charts\"].append(chart)\n    tracks = list(groups.values())\n    for track in tracks:\n        track[\"calibration\"] = not cassette and track[\"title\"] == CALIBRATION_TITLE\n    for track in tracks:\n        track[\"charts\"].sort(key=lambda chart: LEVELS.index(chart.get(\"difficulty\", \"NORMAL\")))\n        short_ends = {chart[\"shortEndMs\"] for chart in track[\"charts\"] if \"shortEndMs\" in chart}\n        if len(short_ends) > 1:\n            raise ValueError(f\"Set the same shortEndMs for all difficulties of {track['title']}\")\n        if short_ends:\n            short_end = short_ends.pop()\n            track[\"shortEndMs\"] = short_end\n            for chart in track[\"charts\"]:\n                if short_end >= chart[\"durationMs\"] or chart[\"notes\"][0][0] >= short_end - 500:\n                    raise ValueError(f\"Short mode must contain a playable note for {track['title']}\")\n                if short_end != 90000:\n                    identity = f'{chart[\"rankTag\"]}:{short_end}'.encode()\n                    chart[\"shortTag\"] = \"RPS\" + hashlib.sha256(identity).hexdigest()[:12]\n    tags = [chart[\"rankTag\"] for track in tracks for chart in track[\"charts\"]]\n    if len(tags) != len(set(tags)):\n        raise ValueError(\"Each chart must have a distinct rankingTag\")\n    cassette_song_limit = 5 if video_cassette else 4\n    if cassette and len(tracks) > cassette_song_limit:\n        raise ValueError(f\"A cassette can contain at most {cassette_song_limit} songs\")\n    controls = [] if cassette else CONTROLS\n    binary, views, nodes, meshes, materials = bytearray(), [], [], [], []\n\n    def view(data, **properties):\n        binary.extend(b\"\\0\" * (-len(binary) % 4))\n        views.append(dict(buffer=0, byteOffset=len(binary), byteLength=len(data), **properties))\n        binary.extend(data)\n        return len(views) - 1\n\n    accessors = []\n\n    def geometry(data):\n        positions, normals, indices = data\n        vertices = len(positions) // 3\n        base = len(accessors)\n        accessors.extend([\n            dict(bufferView=view(struct.pack(f\"<{len(positions)}f\", *positions), target=34962),\n                 componentType=5126, count=vertices, type=\"VEC3\",\n                 min=[min(positions[i::3]) for i in range(3)],\n                 max=[max(positions[i::3]) for i in range(3)]),\n            dict(bufferView=view(struct.pack(f\"<{len(normals)}f\", *normals), target=34962),\n                 componentType=5126, count=vertices, type=\"VEC3\"),\n            dict(bufferView=view(struct.pack(f\"<{len(indices)}H\", *indices), target=34963),\n                 componentType=5123, count=len(indices), type=\"SCALAR\", min=[0], max=[vertices - 1]),\n        ])\n        return base\n\n    box_shape = geometry(box_data())\n\n    def mesh_node(name, shape, rgb, **transform):\n        index = len(materials)\n        linear = [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in rgb]\n        materials.append(dict(name=name, pbrMetallicRoughness=dict(baseColorFactor=linear + [1],\n                              metallicFactor=0, roughnessFactor=1), extensions={\"KHR_materials_unlit\": {}}))\n        meshes.append(dict(name=name, primitives=[dict(attributes={\"POSITION\": shape, \"NORMAL\": shape + 1},\n                                                      indices=shape + 2, material=index)]))\n        nodes.append(dict(name=name, mesh=index, **transform))\n\n    def subitem(key, grabbable=False):\n        return {\n            \"VCAST_vci_item\": dict(grabbable=grabbable, scalable=False, uniformScaling=False,\n                                   attractable=False, attractableDistance=20, groupId=0, key=key),\n            \"VCAST_vci_rigidbody\": {\"rigidbodies\": [dict(isKinematic=True, useGravity=False, mass=1,\n                drag=0, angularDrag=.05, collisionDetection=\"discrete\", interpolate=\"none\",\n                **{f\"freeze{motion}{axis}\": False for motion in (\"Position\", \"Rotation\") for axis in \"XYZ\"})]},\n        }\n\n    root_extension = subitem(1001, grabbable=cassette)\n    md_size = [.105, .100, .012]\n    if cassette:\n        root_extension[\"VCAST_vci_collider\"] = {\"colliders\": [dict(\n            center=[0, 0, 0], isTrigger=False, layer=\"default\", shape=md_size, type=\"box\")]}\n    spawn_height = 1.2 if cassette else 1.2 + GEOMETRY[\"spawnLift\"]\n    nodes.append(dict(name=\"Cassette\" if cassette else \"Panel\", translation=[0, spawn_height, 0], extensions=root_extension))\n    for index in range(0 if video_cassette else len(tracks)):\n        for source in (\"TrackAudio\", \"MonitorAudio\"):\n            nodes.append(dict(name=f\"{source}{index + 1}\", extensions={\n                \"VCAST_vci_audio_sources\": {\"audioSources\": [dict(audio=index, spatialBlend=0, minDistance=1,\n                                                                 maxDistance=20, pitch=1)]},\n            }))\n    if cassette:\n        # MiniDisc-style cassette: colored shell, metal shutter, paper label.\n        if video_cassette:\n            sources = {track.get(\"videoSource\") or \"youtube\" for track in tracks}\n            kind = sources.pop() if len(sources) == 1 else \"mixed\"\n        else:\n            kind = \"audio\"\n        shell = CASSETTE_COLORS[kind]\n        darker = [c * .72 for c in shell]\n        w, h, d = md_size\n        face = d / 2\n        mesh_node(\"Shell\", box_shape, shell, scale=md_size)\n        mesh_node(\"ShellEdge\", box_shape, darker, translation=[-w / 2 + .004, 0, 0], scale=[.008, h, d + .001])\n        mesh_node(\"Shutter\", box_shape, [.80, .83, .88], translation=[.006, .028, face + .0006],\n                  scale=[.066, .040, .0012])\n        mesh_node(\"ShutterBack\", box_shape, [.80, .83, .88], translation=[.006, .028, -face - .0006],\n                  scale=[.066, .040, .0012])\n        mesh_node(\"ShutterSlot\", box_shape, [.55, .58, .64], translation=[.006, .028, face + .0013],\n                  scale=[.030, .006, .0004])\n        mesh_node(\"Label\", box_shape, [.97, .96, .92], translation=[.003, -.023, face + .0005],\n                  scale=[.088, .044, .001])\n        mesh_node(\"LabelBand\", box_shape, shell, translation=[.003, -.0105, face + .0011],\n                  scale=[.084, .0012, .0004])\n        mesh_node(\"Arrow\", box_shape, darker, translation=[-.040, .040, face + .0006],\n                  rotation=[0, 0, .383, .924], scale=[.009, .009, .0012])\n        mesh_node(\"Tab\", box_shape, [.16, .17, .20], translation=[.045, .044, face + .0006],\n                  scale=[.007, .005, .0012])\n        names = dict(youtube=\"YouTube\", niconico=\"niconico\", mixed=\"VIDEO\", audio=\"MUSIC\")\n        ink = [.12, .13, .18]\n        nodes.extend([\n            text_node(\"CassetteBrand\", \"RHYTHM PANEL\", -.0055, .040, .008, z=face + .0018, width=.084,\n                      x=.003, color=ink),\n            text_node(\"CassetteTitle\", names[kind], -.021, .12, .020, z=face + .0018, width=.084,\n                      x=.003, color=ink),\n            text_node(\"CassetteInfo\", f\"{len(tracks)} SONG{'S' if len(tracks) > 1 else ''}  ·  GRAB + USE\", -.038, .045, .010,\n                      z=face + .0018, width=.084, x=.003, color=ink),\n        ])\n    else:\n        pad_shape = geometry(pad_data())\n        bezel_shape = geometry(pad_data(GEOMETRY[\"halfPad\"] + .0045, .015, .010, -.024))\n        frame = geometry(curved_band(.005, .606, .610, .016, -.023, -.058))\n        trim = geometry(curved_band(-.288, .009, .590, .016, -.018, -.024))\n        top_trim = geometry(curved_band(.298, .007, .590, .016, -.018, -.024))\n        mesh_node(\"Frame\", frame, PALETTE[\"frame\"])\n        mesh_node(\"Trim\", trim, PALETTE[\"trim\"])\n        mesh_node(\"TopTrim\", top_trim, PALETTE[\"trim\"])\n        for pad in range(25):\n            row, col = divmod(pad, 5)\n            angle, x, z = column_pose(col)\n            y = (2 - row) * GEOMETRY[\"pitch\"]\n            rotation = [0, -math.sin(angle / 2), 0, math.cos(angle / 2)]\n            mesh_node(f\"Bezel{pad + 1:02}\", bezel_shape, PALETTE[\"bezel\"], translation=[x, y, z], rotation=rotation)\n            mesh_node(f\"Pad{pad + 1:02}\", pad_shape, PALETTE[\"pad\"], translation=[x, y, z], rotation=rotation)\n            mesh_node(f\"Cue{pad + 1:02}\", box_shape, PALETTE[\"cueIdle\"],\n                      translation=[x - .019 * math.sin(angle), y + .033, z + .019 * math.cos(angle)],\n                      rotation=rotation, scale=[.040, .0055, .004])\n        # Navy control decks that follow the curve: left (song selection), right (play), bottom (move/height).\n        decks = ((\"LeftDeck\", -SIDE_ARC - .082, -SIDE_ARC + .082, -.180, .262),\n                 (\"RightDeck\", SIDE_ARC - .082, SIDE_ARC + .082, -.302, .280),\n                 (\"BottomDeck\", -.245, .286, BOTTOM_Y - .050, BOTTOM_Y + .050))\n        for deck_name, arc0, arc1, y0, y1 in decks:\n            mesh_node(deck_name, geometry(curved_segment((y0 + y1) / 2, y1 - y0, arc0, arc1, -.019, -.046)),\n                      PALETTE[\"controlBase\"])\n            mesh_node(deck_name + \"Accent\", geometry(curved_segment(y1 - .003, .006, arc0, arc1, -.016, -.021)),\n                      PALETTE[\"trim\"])\n        mesh_node(\"TopDisplay\", box_shape, PALETTE[\"display\"],\n                  translation=[0, .448, -.004], scale=[.80, .215, .012])\n        mesh_node(\"TopDisplayAccent\", box_shape, PALETTE[\"trim\"],\n                  translation=[0, .342, .003], scale=[.80, .004, .002])\n        mesh_node(\"BottomDisplay\", box_shape, PALETTE[\"display\"],\n                  translation=[0, -.470, -.004], scale=[.60, .125, .012])\n        angle, sync_x, sync_t = arc_pose(SIDE_ARC, .006)\n        nodes.extend([\n            text_node(\"Song\", tracks[0][\"title\"], .482, .25, .050, width=.76, font=\"NotoSansCJK-Bold_SDF\",\n                      overflow=1),\n            text_node(\"LevelInfo\", \"\", .524, .19, .034, width=.70),\n            # Two lines: the result or the timing check on top, the details below.\n            text_node(\"Status\", \"Grab START + USE\", .400, .20, .110, width=.74, overflow=1),\n            text_node(\"Combo\", \"\", .318, .38, .075, width=.40, font=\"NotoSansCJK-Bold_SDF\", rich_text=True),\n            text_node(\"SyncInfo\", \"TIMING  0 ms\", -.276, .15, .026, width=.13, x=sync_x, z=sync_t,\n                      rotation=yaw_quat(angle)),\n            text_node(\"SaveStatus\", \"\", -.428, .20, .034, width=.56),\n            text_node(\"TimingInfo\", \"\", -.468, .20, .034, width=.56, overflow=1),\n            text_node(\"ClockInfo\", \"\", -.508, .20, .034, width=.56, overflow=1),\n        ])\n    nodes[0][\"children\"] = list(range(1, len(nodes)))\n    scene_roots = [0]\n    for offset, (name, label, arc, y, half_x, half_y, (color, accent)) in enumerate(controls):\n        angle, x, toward = arc_pose(arc)\n        root = len(nodes)\n        scene_roots.append(root)\n        ext = subitem(1101 + offset, grabbable=True)\n        ext[\"VCAST_vci_collider\"] = {\"colliders\": [dict(\n            center=[0, 0, 0], isTrigger=False, layer=\"default\", shape=[2 * half_x, 2 * half_y, .040], type=\"box\")]}\n        nodes.append(dict(name=name, translation=[x, spawn_height + y, toward], rotation=yaw_quat(angle),\n                          children=[root + 1, root + 2, root + 3], extensions=ext))\n        mesh_node(name + \"Face\", box_shape, color, scale=[2 * half_x, 2 * half_y, .035])\n        mesh_node(name + \"Accent\", box_shape, accent, translation=[0, half_y - .006, .0182],\n                  scale=[2 * half_x - .014, .0045, .0015])\n        english, japanese = label\n        big, percent = fit_label(english, japanese, 2 * half_x, 2 * half_y)\n        nodes.append(text_node(name + \"Label\", f\"{english}\\n<size={percent}%>{japanese}<\/size>\", 0, big, 2 * half_y,\n                               width=2 * half_x, font=\"NotoSansCJK-Bold_SDF\", rich_text=True,\n                               color=(1, 1, 1)))\n    if not cassette:\n        # Ranking board: its own grabbable SubItem. It docks right of the right-hand buttons and follows\n        # the panel until someone grabs it; then it stays where it was put. USE while holding docks it again.\n        board = RANK_BOARD\n        b_angle, bx, btoward = arc_pose(RADIUS * board[\"angle\"])\n        root = len(nodes)\n        scene_roots.append(root)\n        ext = subitem(1101 + len(controls), grabbable=True)\n        ext[\"VCAST_vci_collider\"] = {\"colliders\": [dict(center=[0, 0, -.006], isTrigger=False, layer=\"default\",\n                                                        shape=[board[\"width\"], board[\"height\"], .024], type=\"box\")]}\n        nodes.append(dict(name=\"RankBoard\", translation=[bx, spawn_height + board[\"y\"], btoward],\n                          rotation=yaw_quat(b_angle), extensions=ext))\n        first_child = len(nodes)\n        mesh_node(\"RankBoardPlate\", box_shape, PALETTE[\"display\"], translation=[0, 0, -.012],\n                  scale=[board[\"width\"], board[\"height\"], .012])\n        mesh_node(\"RankBoardAccent\", box_shape, PALETTE[\"accentRank\"],\n                  translation=[0, board[\"height\"] / 2 - .004, -.005], scale=[board[\"width\"], .008, .002])\n        mesh_node(\"RankBoardGrip\", box_shape, PALETTE[\"controlBase\"],\n                  translation=[0, -board[\"height\"] / 2 + .022, -.005], scale=[board[\"width\"] - .02, .032, .002])\n        top = board[\"height\"] / 2\n\n        def board_text(name, value, u, v, size, height, width, alignment=514, font=\"NotoSansCJK-Bold_SDF\",\n                       overflow=0, color=(1, 1, 1)):\n            return text_node(name, value, v, size, height, z=.004, width=width, x=u, alignment=alignment,\n                             font=font, overflow=overflow, color=color)\n\n        nodes.extend([\n            board_text(\"RankingTitle\", \"RANKING\", 0, top - .040, .19, .040, .42),\n            board_text(\"RankingBody\", \"RANK で表示\", 0, .010, .17, .080, .42),\n            board_text(\"RankBoardHint\", \"≡ つかんで移動　／　持ったまま USE でもどす\", 0, -top + .022, .11, .026, .42,\n                       color=(.72, .76, .88)),\n        ])\n        for row in range(1, 11):\n            v = top - .095 - (row - 1) * .039\n            nodes.extend([\n                board_text(f\"RankNumber{row}\", \"\", -.208, v, .15, .034, .032, font=\"Liberation Sans\"),\n                board_text(f\"RankName{row}\", \"\", -.093, v, .155, .034, .19, alignment=513, overflow=1),\n                board_text(f\"RankScore{row}\", \"\", .055, v, .155, .034, .096, alignment=516,\n                           font=\"Liberation Sans\"),\n                board_text(f\"RankDate{row}\", \"\", .166, v, .125, .034, .118, font=\"Liberation Sans\"),\n            ])\n        nodes[root][\"children\"] = list(range(first_child, len(nodes)))\n    title = \"リズムパネル / 曲カセット\" if cassette else \"リズムパネル / カセット対応\"\n    version = VIDEO_CASSETTE_VERSION if video_cassette else CASSETTE_VERSION if cassette else VERSION\n    description = \"音源と譜面を収録したリズムパネル用カセット\" if cassette else \"高さを変えられる曲面型5×5リズムパネル\"\n    if video_cassette:\n        title, description = \"リズムパネル / YouTube曲カセット\", \"YouTube動画IDと譜面を収録\"\n        if any(track.get(\"videoSource\") == \"niconico\" for track in tracks):\n            version = NICONICO_CASSETTE_VERSION\n            title, description = \"リズムパネル / 動画曲カセット\", \"Webビデオの動画IDと譜面を収録\"\n    # 本体はかみのそらの作品。カセットの作者は作った人が --author で入れる（入れないと「作者未設定」）\n    vci_meta = dict(title=title, version=version,\n            author=\"作者未設定\" if cassette else \"かみのそら\", description=description,\n            exporterVCIVersion=\"RhythmPanel / UniVCI-0.41 compatible\",\n            specVersion=\"0.41\", modelDataLicenseType=\"redistribution_prohibited\",\n            scriptLicenseType=\"redistribution_prohibited\", scriptWriteProtected=False,\n            scriptEnableDebugging=not cassette, thumbnail=-1)\n    vci_meta.update({k: v for k, v in (meta or {}).items() if v not in (None, \"\")})\n    extensions = {\n        \"VCAST_vci_meta\": vci_meta,\n        \"VCAST_vci_embedded_script\": dict(entryPoint=0, scripts=[dict(\n            name=\"main\", mimeType=\"application/x-lua\", targetEngine=\"moonSharp\", source=view(lua_source(tracks, controls, cassette)))]),\n        \"VCAST_vci_material_unity\": {\"materials\": [dict(name=material[\"name\"], renderQueue=2000,\n            shader=\"VRM_USE_GLTFSHADER\", floatProperties={}, vectorProperties={},\n            textureProperties={}, keywordMap={}, tagMap={}) for material in materials]},\n    }\n    if not video_cassette:\n        extensions[\"VCAST_vci_audios\"] = {\"audios\": [\n            dict(name=f\"Song{index}\", mimeType=track[\"mime\"], bufferView=view(track[\"audio\"]))\n            for index, track in enumerate(tracks, 1)\n        ]}\n    used = list(dict.fromkeys([*extensions, \"KHR_materials_unlit\",\n                               *(key for node in nodes for key in node.get(\"extensions\", {}))]))\n    model = dict(asset=dict(version=\"2.0\", generator=\"Rhythm Panel \" + version),\n        scene=0, scenes=[{\"nodes\": scene_roots}], nodes=nodes, meshes=meshes, materials=materials,\n        accessors=accessors, bufferViews=views, buffers=[{\"byteLength\": len(binary)}],\n        extensions=extensions, extensionsUsed=used)\n\n    def chunk(tag, data, pad):\n        data += pad * (-len(data) % 4)\n        return struct.pack(\"<I4s\", len(data), tag) + data\n\n    payload = chunk(b\"JSON\", json.dumps(model, ensure_ascii=False, separators=(\",\", \":\")).encode(), b\" \")\n    payload += chunk(b\"BIN\\0\", bytes(binary), b\"\\0\")\n    return struct.pack(\"<4sII\", b\"glTF\", 2, len(payload) + 12) + payload\n\n\ndef save(path, contents):\n    if path.exists():\n        if path.read_bytes() == contents:\n            return\n        raise ValueError(f\"Output already exists; choose a new filename: {path}\")\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(contents)\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--demo\", action=\"store_true\")\n    parser.add_argument(\"--cassette\", action=\"store_true\", help=\"Build a companion cassette instead of the panel\")\n    parser.add_argument(\"--chart\", type=Path)\n    parser.add_argument(\"--audio\", type=Path)\n    parser.add_argument(\"--track\", nargs=2, type=Path, action=\"append\", metavar=(\"CHART\", \"AUDIO\"))\n    parser.add_argument(\"--video-chart\", \"--youtube-chart\", action=\"append\", type=Path, metavar=\"CHART\",\n                        help=\"Add a video chart; videoSource defaults to youtube\")\n    parser.add_argument(\"--output\", type=Path)\n    info = parser.add_argument_group(\"VCI の情報（カセットに入る作者など）\")\n    info.add_argument(\"--author\", help=\"作者名。カセットでは必ず入れる（入れないと「作者未設定」）\")\n    info.add_argument(\"--title\", help=\"VirtualCast で表示されるタイトル\")\n    info.add_argument(\"--description\", help=\"説明\")\n    info.add_argument(\"--vci-version\", help=\"VCI のバージョン（例 1.0.0）\")\n    info.add_argument(\"--contact\", help=\"連絡先\")\n    info.add_argument(\"--reference\", help=\"参照先（配布ページなど）\")\n    info.add_argument(\"--license\", choices=[\"redistribution_prohibited\", \"cc0\", \"cc_by\", \"cc_by_nc\", \"cc_by_sa\",\n                      \"cc_by_nc_sa\", \"cc_by_nd\", \"cc_by_nc_nd\"], help=\"モデルとスクリプトのライセンス（省略時は再配布禁止）\")\n    info.add_argument(\"--debug\", action=\"store_true\", help=\"スクリプトのデバッグ表示を有効にする\")\n    args = parser.parse_args()\n    meta = dict(author=args.author, title=args.title, description=args.description, version=args.vci_version,\n                contactInformation=args.contact, reference=args.reference)\n    if args.license:\n        meta.update(modelDataLicenseType=args.license, scriptLicenseType=args.license)\n    if args.debug:\n        meta[\"scriptEnableDebugging\"] = True\n    try:\n        if args.video_chart:\n            if not args.cassette or not args.output or args.demo or args.track or args.chart or args.audio:\n                parser.error(\"Use --cassette --video-chart CHART --output VCI for video charts\")\n            output = args.output\n            result = build([(json.loads(chart.read_text(encoding=\"utf-8\")), None)\n                            for chart in args.video_chart], cassette=True, meta=meta)\n        elif args.demo:\n            if args.chart or args.audio or args.track or args.cassette:\n                parser.error(\"--demo supplies its own chart and audio\")\n            chart, audio = demo()\n            output = args.output or ROOT / \"Build\" / f\"リズムパネル v{VERSION}.vci\"\n            result = build([(chart, audio)], meta=meta)\n            save(ROOT / \"Reference/demo.json\", (json.dumps(chart, ensure_ascii=False) + \"\\n\").encode())\n            save(ROOT / \"Reference/demo.wav\", audio)\n        elif args.track and not args.chart and not args.audio and args.output:\n            output = args.output\n            result = build([(json.loads(chart.read_text(encoding=\"utf-8\")), audio.read_bytes())\n                            for chart, audio in args.track], cassette=args.cassette, meta=meta)\n        elif args.chart and args.audio and not args.track and args.output:\n            output = args.output\n            result = build([(json.loads(args.chart.read_text(encoding=\"utf-8\")), args.audio.read_bytes())], cassette=args.cassette, meta=meta)\n        else:\n            parser.error(\"Use --demo, --chart and --audio, or repeat --track CHART AUDIO; specify --output for custom songs\")\n        save(output, result)\n        print(f\"{output} ({len(result):,} bytes)\")\n        if (args.cassette or args.video_chart) and not args.author:\n            print(\"注意：作者が「作者未設定」になっています。公開するときは --author あなたの名前 を付けて作り直してください\", file=sys.stderr)\n    except (OSError, ValueError, wave.Error, EOFError) as error:\n        parser.error(str(error))\n\n\nif __name__ == \"__main__\":\n    main()\n", "cassette_protocol.lua": "-- Broadcast messages address an instance pair on one player's client.\nlocal cassetteTopic = \"kaminosora.rhythm-panel.cassette.v1\"\nlocal cassetteChunkSize = 80\nlocal cassetteLevels = {EASY = 1, NORMAL = 2, HARD = 3}\n\nlocal function cassettePlayerId()\n    local room = vci.vc.room\n    local player = room and room.GetLocalPlayer()\n    return player and tostring(player.GetId())\nend\n\nlocal function cassetteInteger(value, lo, hi)\n    return type(value) == \"number\" and value >= lo and value <= hi and value % 1 == 0\nend\n", "audio_levels.lua": "local playerVolume = .60\nlocal spectatorVolume = .45\n\nlocal function scheduleSongAudio(source, startAt)\n    source.PlayScheduled(startAt)\n    -- SetVolume was added after PlayScheduled. Keep the reservation on older clients.\n    pcall(function() source.SetVolume(playerVolume) end)\nend\n", "cassette_player.lua": "local deck = vci.assets.GetTransform(\"Cassette\")\nlocal instanceId = vci.assets.GetInstanceId()\nlocal localId, owner, active, lastFinished\nlocal cancelled = {}\nlocal audiences, monitor = {}, nil\nlocal audienceOrder = 0\nlocal catalog = {}\nfor index, song in ipairs(tracks) do\n    local charts = {}\n    for i, chart in ipairs(song.charts) do\n        charts[i] = {level = chart.level, tag = chart.rankTag, duration = chart.durationMs, count = #chart.notes,\n            shortTag = chart.shortTag}\n    end\n    catalog[index] = {title = song.title, charts = charts,\n        videoId = song.videoId, videoStartMs = song.videoStartMs,\n        videoSource = song.videoSource, shortEndMs = song.shortEndMs}\nend\n\nlocal function reply(kind, packet, extra)\n    local message = extra or {}\n    message.kind, message.deck, message.owner = kind, instanceId, packet and packet.owner or owner\n    if packet then\n        message.panel, message.slot, message.tag, message.ticket = packet.panel, packet.slot, packet.tag, packet.ticket\n    end\n    vci.message.Emit(cassetteTopic, message)\nend\n\nlocal function announce(packet)\n    local public = not packet or packet.owner ~= owner\n    reply(public and \"roomCatalog\" or \"catalog\", packet, {catalog = catalog})\nend\n\nlocal function sameRequest(a, b)\n    return a and a.panel == b.panel and a.slot == b.slot and a.tag == b.tag and a.ticket == b.ticket\nend\n\nlocal function stop()\n    if active then active.audio.Stop() end\n    active = nil\nend\n\nlocal function updateMonitor(now)\n    local chosen\n    for panel, entry in pairs(audiences) do\n        if entry.expires <= now then\n            audiences[panel] = nil\n        elseif not chosen or entry.order < chosen.order then\n            chosen = entry\n        end\n    end\n    if active then chosen = nil end\n    if monitor and monitor.entry ~= chosen then\n        monitor.source.Stop()\n        monitor = nil\n    end\n    if not chosen or monitor or now < chosen.retryAt then return end\n    local node = vci.assets.GetTransform(\"MonitorAudio\" .. chosen.slot)\n    local sources = node and node.GetAudioSources()\n    local source = sources and sources[1]\n    if source then\n        source.Play(spectatorVolume, false)\n        source.SetTime(now - chosen.origin)\n        monitor = {entry = chosen, source = source}\n    else\n        chosen.retryAt = now + .5\n    end\nend\n\nvci.message.On(cassetteTopic, function(_, _, packet)\n    if not localId or type(packet) ~= \"table\"\n        or type(packet.owner) ~= \"string\" or type(packet.panel) ~= \"string\" then return end\n    if packet.deck == instanceId and (packet.kind == \"stop\" or packet.kind == \"ended\") then\n        local entry = audiences[packet.panel]\n        if entry and packet.ticket == entry.ticket and packet.slot == entry.slot then\n            audiences[packet.panel] = nil\n        end\n    end\n    if packet.kind == \"scan\" or packet.kind == \"read\" then\n        if not owner or not vci.assets.IsMine then return end\n    elseif packet.owner ~= localId then return end\n    if packet.kind == \"scan\" then announce(packet); return end\n    if packet.deck ~= instanceId then return end\n    if packet.kind == \"audienceStart\" or packet.kind == \"audienceStop\" then\n        if type(packet.token) ~= \"string\" or #packet.token > 96 then return end\n        local previous = audiences[packet.panel]\n        if packet.kind == \"audienceStop\" then\n            if previous and previous.token == packet.token then audiences[packet.panel] = nil end\n        elseif cassetteInteger(packet.slot, 1, #tracks) and not tracks[packet.slot].videoId\n            and cassetteInteger(packet.ticket, 1, 1000000000)\n            and (not previous or previous.token ~= packet.token) then\n            local duration = tracks[packet.slot].charts[1].durationMs\n            if type(packet.elapsed) ~= \"number\" or not (packet.elapsed >= 0 and packet.elapsed < duration) then return end\n            local now = vci.me.GetDspTime()\n            local origin = now - packet.elapsed / 1000\n            audienceOrder = audienceOrder + 1\n            audiences[packet.panel] = {token = packet.token, slot = packet.slot, ticket = packet.ticket,\n                origin = origin, expires = origin + duration / 1000, order = audienceOrder, retryAt = now}\n        end\n        return\n    end\n    if not cassetteInteger(packet.slot, 1, #tracks)\n        or not cassetteInteger(packet.ticket, 1, 1000000000) then return end\n    if packet.kind == \"stop\" then\n        local now = vci.me.GetDspTime()\n        for id, entry in pairs(cancelled) do\n            if entry.untilTime < now then cancelled[id] = nil end\n        end\n        local entry = cancelled[packet.panel]\n        if not entry or packet.ticket >= entry.ticket then\n            cancelled[packet.panel] = {ticket = packet.ticket, untilTime = now + 5}\n        end\n        if active and sameRequest(active.request, packet) then stop() end\n        reply(\"stopped\", packet)\n        return\n    end\n    if packet.kind == \"probe\" then\n        if active and active.origin and sameRequest(active.request, packet) then\n            reply(\"playing\", packet, {origin = active.origin})\n        elseif lastFinished and sameRequest(lastFinished, packet) then\n            reply(\"ended\", packet)\n        end\n        return\n    end\n    if packet.kind ~= \"read\" and packet.kind ~= \"arm\" then return end\n    local cancellation = cancelled[packet.panel]\n    if packet.kind == \"arm\" and cancellation and packet.ticket <= cancellation.ticket\n        and vci.me.GetDspTime() <= cancellation.untilTime then return end\n    local chart\n    for _, entry in ipairs(tracks[packet.slot].charts) do\n        if entry.rankTag == packet.tag then chart = entry; break end\n    end\n    if not chart then return end\n    if packet.kind == \"read\" then\n        local parts = math.ceil(#chart.notes / cassetteChunkSize)\n        if not cassetteInteger(packet.part, 1, parts) then return end\n        local first = (packet.part - 1) * cassetteChunkSize + 1\n        local lines = {}\n        for i = first, math.min(first + cassetteChunkSize - 1, #chart.notes) do\n            local note = chart.notes[i]\n            lines[#lines + 1] = string.format(\"%d:%d,\", note[1], note[2])\n        end\n        reply(\"chunk\", packet, {part = packet.part, data = table.concat(lines)})\n    elseif tracks[packet.slot].videoId then\n        reply(\"unavailable\", packet)\n    elseif active and sameRequest(active.request, packet) then\n        reply(\"armed\", packet)\n        if active.origin then reply(\"playing\", packet, {origin = active.origin}) end\n    elseif not active and not sameRequest(lastFinished, packet) and type(packet.start) == \"number\" then\n        local delay = packet.start - vci.me.GetDspTime()\n        if delay < .25 or delay > 5 then return end\n        local node = vci.assets.GetTransform(\"TrackAudio\" .. packet.slot)\n        local sources = node and node.GetAudioSources()\n        local audio = sources and sources[1]\n        if not audio then reply(\"unavailable\", packet); return end\n        active = {audio = audio, request = packet, start = packet.start, duration = chart.durationMs / 1000}\n        scheduleSongAudio(audio, packet.start)\n        reply(\"armed\", packet)\n    else\n        reply(\"unavailable\", packet)\n    end\nend)\n\nfunction updateAll()\n    if not localId then localId = cassettePlayerId() end\n    if not localId then\n        stop()\n        owner, lastFinished = nil, nil\n        return\n    end\n    if vci.assets.IsMine then\n        if not owner then\n            owner = localId\n            announce()\n        end\n    else\n        owner = nil\n    end\n    local now = vci.me.GetDspTime()\n    updateMonitor(now)\n    if not active then return end\n    if now < active.start then return end\n    if not active.origin then\n        local played = active.audio.GetCurrentTime()\n        if played and played > 0 then\n            active.origin = now - played\n            reply(\"playing\", active.request, {origin = active.origin})\n        elseif now > active.start + .65 then\n            reply(\"unavailable\", active.request)\n            stop()\n        end\n    elseif now >= active.origin + active.duration then\n        lastFinished = active.request\n        reply(\"ended\", active.request)\n        stop()\n    end\nend\n\nfunction onUse(name)\n    if name == \"Cassette\" and owner and vci.assets.IsMine and deck.IsMine then announce() end\nend\n"}}</script>
+<!--KIT-SOURCES-END-->
+<script>
+"use strict";
+/* =========================================================
+   小さな道具
+   ========================================================= */
+const $ = (id) => document.getElementById(id);
+const fmt = (ms) => {
+  if (!isFinite(ms)) return "—";
+  const neg = ms < 0; ms = Math.abs(ms);
+  const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60, r = Math.floor(ms % 1000);
+  return (neg ? "-" : "") + m + ":" + String(s).padStart(2, "0") + "." + String(r).padStart(3, "0");
+};
+const median = (a) => { if (!a.length) return NaN; const b = [...a].sort((x, y) => x - y); const i = b.length >> 1; return b.length % 2 ? b[i] : (b[i - 1] + b[i]) / 2; };
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できない環境では何もしない */ } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+function download(name, obj) {
+  const blob = new Blob([JSON.stringify(obj, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function readJsonFiles(input, cb) {
+  const files = [...input.files];
+  Promise.all(files.map(f => f.text().then(t => ({ name: f.name, data: JSON.parse(t) }))))
+    .then(cb).catch(e => alertBox("JSONを読めませんでした：" + e.message));
+  input.value = "";
+}
+function alertBox(msg) { $("playerStatus").textContent = msg; $("playerStatus").className = "status warn"; }
+
+const KIND = {
+  I: { name: "前奏・間奏・後奏", color: "var(--k-I)", hex: "#9aa3b2" },
+  A: { name: "Aメロ", color: "var(--k-A)", hex: "#3b82f6" },
+  B: { name: "Bメロ", color: "var(--k-B)", hex: "#10b981" },
+  S: { name: "サビ", color: "var(--k-S)", hex: "#ef4444" },
+  C: { name: "そのほか", color: "var(--k-C)", hex: "#a855f7" }
+};
+const MARKER_KEYS = { "0": "I", "1": "A", "2": "B", "3": "S", "4": "C" };
+
+/* =========================================================
+   動画の時計
+   埋め込みプレイヤーから届く時刻は、少しまばらで、届くのも少し遅れます。
+   「届いた時刻 − 届いた瞬間」の差を覚えておき、その間は手元の時計で進めます。
+   遅れて届くことはあっても早く届くことはないので、直近2秒でいちばん進んだ値を使います。
+   ========================================================= */
+class VideoClock {
+  constructor() { this.off = 0; this.running = false; this.paused = 0; this.cands = []; }
+  report(videoMs, playing, at = performance.now()) {
+    if (!playing) { this.running = false; this.paused = videoMs; this.cands = []; return; }
+    const off = videoMs - at;
+    if (this.running && off < this.off - 150) this.cands = [];   // 巻き戻し・読み込み待ち
+    this.cands.push({ off, at });
+    this.cands = this.cands.filter(c => at - c.at < 2000);
+    this.off = Math.max(...this.cands.map(c => c.off));
+    this.running = true;
+  }
+  at(perfMs) { return this.running ? perfMs + this.off : this.paused; }
+  now() { return this.at(performance.now()); }
+}
+
+/* =========================================================
+   プレイヤー（ニコニコ・YouTube・模擬）
+   ========================================================= */
+let player = null;
+const clock = new VideoClock();
+
+function parseVideo(text) {
+  text = text.trim();
+  let m = text.match(/(sm\d{1,12})/);
+  if (m) return { source: "niconico", id: m[1] };
+  m = text.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/) || text.match(/^([A-Za-z0-9_-]{11})$/);
+  if (m) return { source: "youtube", id: m[1] };
+  if (/^mock$/i.test(text)) return { source: "mock", id: "mock" };
+  return null;
+}
+
+function makeNicoPlayer(id, wrap) {
+  const NICO = "https://embed.nicovideo.jp";
+  const pid = "rp" + Date.now();
+  const iframe = document.createElement("iframe");
+  iframe.src = `${NICO}/watch/${id}?jsapi=1&playerId=${pid}`;
+  iframe.allow = "autoplay; fullscreen";
+  wrap.appendChild(iframe);
+  const p = { source: "niconico", id, durationMs: 0, playing: false, ready: false, ended: false, unit: 0 };
+  let sawStatus = false, lastT = null;
+  const send = (eventName, data) => iframe.contentWindow.postMessage(
+    Object.assign({ eventName, sourceConnectorType: 1, playerId: pid }, data ? { data } : {}), NICO);
+  function onMsg(e) {
+    if (e.origin !== NICO) return;
+    let d = e.data;
+    if (typeof d === "string") { try { d = JSON.parse(d); } catch (_) { return; } }
+    if (!d || String(d.playerId) !== pid) return;
+    const data = d.data || {};
+    switch (d.eventName) {
+      case "loadComplete":
+        p.ready = true; setStatus("読み込みました", "ok");
+        if (data.videoInfo && data.videoInfo.lengthInSeconds) p.durationMs = data.videoInfo.lengthInSeconds * 1000;
+        break;
+      case "playerStatusChange": {
+        sawStatus = true;
+        const st = data.playerStatus;
+        if (st === 2) { p.playing = true; onPlayState(false); }
+        else if (st === 3 || st === 4) {
+          p.playing = false; if (st === 4) p.ended = true;
+          clock.report(clock.now(), false); onPlayState(true);
+        }
+        break;
+      }
+      case "playerMetadataChange": {
+        let t = Number(data.currentTime), dur = Number(data.duration);
+        // 単位の見分け：長さが2万より小さければ秒、それ以上ならms
+        if (!p.unit && dur > 0) p.unit = dur < 20000 ? 1000 : 1;
+        const k = p.unit || 1;
+        if (dur > 0) p.durationMs = dur * k;
+        t = t * k;
+        if (!sawStatus) { p.playing = lastT !== null && t > lastT; }
+        lastT = t;
+        clock.report(t, p.playing);
+        break;
+      }
+      case "error":
+        setStatus("プレイヤーのエラー：" + (data.message || "再生できません"), "warn");
+        break;
+    }
+  }
+  window.addEventListener("message", onMsg);
+  p.play = () => { p.ended = false; send("play"); };
+  p.pause = () => send("pause");
+  p.seek = (ms) => { send("seek", { time: p.unit === 1000 ? ms / 1000 : ms }); clock.report(ms, false); };
+  p.destroy = () => { window.removeEventListener("message", onMsg); iframe.remove(); };
+  return p;
+}
+
+function makeYouTubePlayer(id, wrap) {
+  const p = { source: "youtube", id, durationMs: 0, playing: false, ready: false, ended: false };
+  const div = document.createElement("div"); div.id = "ytTarget"; wrap.appendChild(div);
+  let yt = null, timer = null;
+  const start = () => {
+    yt = new YT.Player("ytTarget", {
+      videoId: id, playerVars: { playsinline: 1, rel: 0, disablekb: 1 },
+      events: {
+        onReady: () => { p.ready = true; p.durationMs = yt.getDuration() * 1000; setStatus("読み込みました", "ok"); },
+        onStateChange: (e) => {
+          if (e.data === 1) p.playing = true;
+          else if (e.data === 2 || e.data === 0) {
+            p.playing = false; if (e.data === 0) p.ended = true;
+            clock.report(yt.getCurrentTime() * 1000, false);
+            onPlayState(true);            // 本当に止まったときだけ記録を止める
+            return;
+          } else return;                  // 読み込み中などは、記録を止めない
+          onPlayState(false);
+        }
+      }
+    });
+    timer = setInterval(() => { if (yt && yt.getCurrentTime && p.playing) clock.report(yt.getCurrentTime() * 1000, true); }, 50);
+  };
+  if (window.YT && YT.Player) start();
+  else {
+    window.onYouTubeIframeAPIReady = start;
+    const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
+  }
+  p.play = () => { p.ended = false; yt && yt.playVideo(); };
+  p.pause = () => yt && yt.pauseVideo();
+  p.seek = (ms) => { yt && yt.seekTo(ms / 1000, true); clock.report(ms, false); };
+  p.destroy = () => { clearInterval(timer); try { yt && yt.destroy(); } catch (_) {} wrap.innerHTML = ""; };
+  return p;
+}
+
+/* 模擬プレイヤー：通信なしで画面の動きを試すためのもの（URL に ?mock=1 を付けるか、欄に mock と入れる） */
+function makeMockPlayer(wrap, durationMs = 155000) {
+  const p = { source: "mock", id: "mock", durationMs, playing: false, ready: true, ended: false };
+  const div = document.createElement("div"); div.id = "mockScreen"; div.textContent = "模擬プレイヤー"; wrap.appendChild(div);
+  let base = 0, startedAt = 0;
+  const cur = () => p.playing ? Math.min(durationMs, base + performance.now() - startedAt) : base;
+  const tick = setInterval(() => {
+    const t = cur();
+    if (p.playing && t >= durationMs) { base = durationMs; p.playing = false; p.ended = true; clock.report(t, false); onPlayState(true); return; }
+    const delay = Math.random() * 60;   // 届くのが少し遅れるのをまねる
+    setTimeout(() => clock.report(t, p.playing, performance.now()), delay);
+    div.textContent = "模擬プレイヤー " + fmt(t);
+  }, 250);
+  p.play = () => { if (!p.playing) { startedAt = performance.now(); p.playing = true; p.ended = false; clock.report(base, true); onPlayState(false); } };
+  p.pause = () => { if (p.playing) { base = cur(); p.playing = false; clock.report(base, false); onPlayState(true); } };
+  p.seek = (ms) => { base = Math.max(0, Math.min(durationMs, ms)); startedAt = performance.now(); clock.cands = []; clock.report(base, p.playing); };
+  p.destroy = () => { clearInterval(tick); wrap.innerHTML = ""; };
+  setStatus("模擬プレイヤーで動いています", "warn");
+  return p;
+}
+
+function setStatus(text, kind) { const s = $("playerStatus"); s.textContent = text; s.className = "status" + (kind ? " " + kind : ""); }
+
+function loadVideo() {
+  const v = parseVideo($("videoInput").value);
+  if (!$("videoInput").value.trim()) { setStatus("上の欄に動画のURLを貼ってください", "warn"); $("videoInput").focus(); return; }
+  if (!v) { setStatus("動画のURLかIDが読み取れません", "warn"); return; }
+  if (player) player.destroy();
+  $("playerWrap").innerHTML = "";
+  clock.report(0, false);
+  setStatus("読み込み中…");
+  player = v.source === "niconico" ? makeNicoPlayer(v.id, $("playerWrap"))
+         : v.source === "youtube" ? makeYouTubePlayer(v.id, $("playerWrap"))
+         : makeMockPlayer($("playerWrap"));
+  const prev = state;
+  state = loadState(v.source, v.id);
+  if (prev && !state.calibration.length && prev.calibration.length) {   // 動画を読む前に測ったずれを引き継ぐ
+    state.calibration = prev.calibration; state.tapOffsetMs = prev.tapOffsetMs; $("tapOffset").value = prev.tapOffsetMs;
+  }
+  saveState();
+  renderAll();
+}
+
+/* =========================================================
+   記録の中身
+   ========================================================= */
+let state = null;
+function emptyState(source, id) {
+  return { format: "rhythm-panel-taps", version: 1, videoSource: source, videoId: id, videoDurationMs: 0,
+           tapOffsetMs: Number($("tapOffset").value) || 0, calibration: [],
+           beat: { taps: [], markers: [] }, hit: { taps: [] } };
+}
+const stateKey = (s) => "rp-taps:" + s.videoSource + ":" + s.videoId;
+function loadState(source, id) {
+  const s = store.get("rp-taps:" + source + ":" + id) || emptyState(source, id);
+  if (s.calibration && s.calibration.length) $("tapOffset").value = s.tapOffsetMs || 0;
+  return s;
+}
+function saveState() { if (!state) return; state.tapOffsetMs = Number($("tapOffset").value) || 0; if (player && player.durationMs) state.videoDurationMs = Math.round(player.durationMs); store.set(stateKey(state), state); }
+
+/* =========================================================
+   タブ
+   ========================================================= */
+let tab = "calib";
+$("tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  tab = b.dataset.tab;
+  [...$("tabs").children].forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "panel-" + tab));
+  stopRecording();
+  renderAll();
+});
+
+/* =========================================================
+   ① ずれを測る
+   ========================================================= */
+let audioCtx = null;
+const getCtx = () => (audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)());
+function clickAt(ctx, when, freq = 1000, gain = 0.4, len = 0.05) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = freq; o.connect(g); g.connect(ctx.destination);
+  g.gain.setValueAtTime(gain, when); g.gain.exponentialRampToValueAtTime(0.001, when + len);
+  o.start(when); o.stop(when + len + 0.01);
+}
+let calib = null;
+$("calibStart").onclick = () => {
+  const ctx = getCtx(); ctx.resume();
+  const t0 = ctx.currentTime + 0.6, step = 0.5;
+  const clicks = [];
+  for (let i = 0; i < 4; i++) clickAt(ctx, t0 + i * step, 1500, 0.3);
+  for (let i = 0; i < 16; i++) { const t = t0 + (4 + i) * step; clickAt(ctx, t, 700, 0.5); clicks.push(t); }
+  calib = { clicks, taps: [], end: t0 + 20 * step + 0.4 };
+  $("calibState").textContent = "鳴っています。低い音に合わせて Space";
+  setTimeout(finishCalib, (calib.end - ctx.currentTime) * 1000);
+};
+function calibTap(ev) {
+  const ctx = getCtx();
+  const t = ctx.currentTime - (performance.now() - ev.timeStamp) / 1000;
+  calib.taps.push(t);
+  flash($("flash"), "#2f6fde");
+}
+function finishCalib() {
+  if (!calib) return;
+  const diffs = [];
+  for (const c of calib.clicks) {
+    let best = null;
+    for (const t of calib.taps) { const d = t - c; if (Math.abs(d) < 0.25 && (best === null || Math.abs(d) < Math.abs(best))) best = d; }
+    if (best !== null) diffs.push(best * 1000);
+  }
+  calib = null;
+  $("calibState").textContent = "";
+  if (diffs.length < 8) { $("calibResult").textContent = `合ったタップが ${diffs.length} 回でした。もう一度どうぞ`; return; }
+  const med = Math.round(median(diffs));
+  const sd = Math.round(Math.sqrt(diffs.reduce((a, d) => a + (d - med) ** 2, 0) / diffs.length));
+  $("calibResult").textContent = `${med} ms（ばらつき ±${sd} ms、${diffs.length}回）`;
+  if (!state) state = emptyState("none", "none");
+  state.calibration.push({ ms: med, spread: sd, n: diffs.length });
+  const all = state.calibration.map(c => c.ms);
+  $("tapOffset").value = Math.round(median(all));
+  saveState(); renderCalibLog();
+}
+function renderCalibLog() {
+  const list = (state && state.calibration) || [];
+  $("calibLog").innerHTML = list.length
+    ? list.map((c, i) => `${i + 1}回目：${c.ms} ms（±${c.spread}）`).join("<br>") + `<br><b>使うずれ（中央の値）：${$("tapOffset").value} ms</b>`
+    : "まだ測っていません";
+}
+$("tapOffset").onchange = saveState;
+
+/* =========================================================
+   ②③ 記録
+   ========================================================= */
+let recording = null;   // "beat" | "hit" | null
+document.querySelectorAll("[data-rec]").forEach(b => b.onclick = () => {
+  if (!player || !player.ready) { setStatus("先に動画を読み込んでください", "warn"); return; }
+  const pass = b.dataset.rec;
+  if (b.dataset.from === "head") {
+    if (state[pass].taps.length && b.dataset.armed !== "1") {
+      b.dataset.armed = "1"; b.textContent = "もう一度押すと、消して頭から記録";
+      setTimeout(() => { b.dataset.armed = ""; b.textContent = "頭から記録する"; }, 3000);
+      return;
+    }
+    b.dataset.armed = ""; b.textContent = "頭から記録する";
+    state[pass].taps = []; if (pass === "beat") state.beat.markers = [];
+    player.seek(0);
+  } else {
+    cutAfter(pass, clock.now());
+  }
+  recording = pass;
+  recStartAt = performance.now();
+  player.play();
+  b.blur();
+  renderAll();
+});
+document.querySelectorAll("[data-cut]").forEach(b => b.onclick = () => { cutAfter(b.dataset.cut, clock.now()); saveState(); renderAll(); b.blur(); });
+function cutAfter(pass, t) {
+  state[pass].taps = state[pass].taps.filter(x => x < t);
+  if (pass === "beat") state.beat.markers = state.beat.markers.filter(m => m[0] < t);
+}
+function stopRecording() { if (recording) { recording = null; saveState(); renderAll(); } }
+let recStartAt = 0;
+function onPlayState(stopped) {
+  // 記録を始めた直後は、頭出しのあとに遅れて届く「一時停止」の知らせを無視する
+  const settling = performance.now() - recStartAt < 1500 && !(player && player.ended);
+  if (stopped && recording && !settling) stopRecording();
+  if (stopped && recording && settling && player) player.play();
+  renderAll();
+}
+function recTap(ev, kind) {
+  const t = Math.round(clock.at(ev.timeStamp));
+  if (recording === "beat") {
+    if (kind === "beat") { state.beat.taps.push(t); flashText($("flashBeat"), "拍", "#2f6fde"); }
+    else { state.beat.markers.push([t, kind]); flashText($("flashBeat"), KIND[kind].name, KIND[kind].hex); }
+  } else {
+    state.hit.taps.push(t); flashText($("flashHit"), "●", "#2f6fde");
+  }
+  saveState(); renderStats();
+}
+function activePass() { return recording || (tab === "beat" || tab === "hit" ? tab : null); }
+function undoTap() {
+  const pass = activePass(); if (!pass) return;
+  const now = clock.now() + 150;       // 押した直後の分も入るように少しゆとり
+  const latest = (arr, get) => { let bi = -1; arr.forEach((x, i) => { const t = get(x); if (t <= now && (bi < 0 || t >= get(arr[bi]))) bi = i; }); return bi; };
+  const ti = latest(state[pass].taps, x => x);
+  let mi = -1;
+  if (pass === "beat") mi = latest(state.beat.markers, m => m[0]);
+  const tt = ti >= 0 ? state[pass].taps[ti] : -Infinity, mt = mi >= 0 ? state.beat.markers[mi][0] : -Infinity;
+  if (ti < 0 && mi < 0) return;
+  if (mt > tt) state.beat.markers.splice(mi, 1); else state[pass].taps.splice(ti, 1);
+  const el = pass === "beat" ? $("flashBeat") : $("flashHit");
+  flashText(el, "1つ消しました", "#b91c1c");
+  saveState(); renderStats(); drawTimeline();
+}
+/* P・Esc で止めたときは、P でそのまま記録の続きができるようにする */
+let resumePass = null;
+function pauseKeep() { resumePass = recording; recStartAt = 0; player.pause(); }
+function resumeKeep() {
+  if (resumePass && (tab === resumePass)) { cutAfter(resumePass, clock.now()); recording = resumePass; recStartAt = performance.now(); }
+  resumePass = null; player.play(); renderAll();
+}
+/* 範囲を選んで消す */
+let sel = null;   // {a, b} ms
+function selCut(pass) {
+  if (!sel || !pass) return;
+  const n0 = state[pass].taps.length + (pass === "beat" ? state.beat.markers.length : 0);
+  state[pass].taps = state[pass].taps.filter(t => t < sel.a || t > sel.b);
+  if (pass === "beat") state.beat.markers = state.beat.markers.filter(m => m[0] < sel.a || m[0] > sel.b);
+  const n1 = state[pass].taps.length + (pass === "beat" ? state.beat.markers.length : 0);
+  const el = pass === "beat" ? $("flashBeat") : $("flashHit");
+  flashText(el, `${n0 - n1}個消しました`, "#b91c1c");
+  sel = null; saveState(); renderAll();
+}
+document.querySelectorAll("[data-selcut]").forEach(b => b.onclick = () => { selCut(b.dataset.selcut); b.blur(); });
+
+/* キー入力 */
+document.addEventListener("keydown", (ev) => {
+  if (ev.target.matches("input[type=text], input[type=number], select")) return;
+  if (ev.repeat) return;
+  const k = ev.key;
+  if (calib && (k === " " || k === "Spacebar")) { ev.preventDefault(); calibTap(ev); return; }
+  if (k === "p" || k === "P") { ev.preventDefault(); if (player) player.playing ? pauseKeep() : resumeKeep(); return; }
+  if (k === "Escape") { if (player && player.playing) pauseKeep(); return; }
+  if (k === "Backspace" && activePass()) { ev.preventDefault(); undoTap(); return; }
+  if (k === "Delete" && sel && activePass()) { ev.preventDefault(); selCut(activePass()); return; }
+  if (recording) {
+    if (recording === "beat") {
+      if (k === " ") { ev.preventDefault(); recTap(ev, "beat"); return; }
+      if (MARKER_KEYS[k]) { ev.preventDefault(); recTap(ev, MARKER_KEYS[k]); return; }
+    } else if (k === " " || k === "f" || k === "F" || k === "j" || k === "J") { ev.preventDefault(); recTap(ev, "hit"); return; }
+  }
+  if (k === " ") ev.preventDefault();   // 記録していないときの Space は何もしない（再生・一時停止は P）
+});
+/* 動画をクリックするとキー入力が動画に取られるので、ページに取り戻す */
+setInterval(() => {
+  const a = document.activeElement;
+  if (a && a.tagName === "IFRAME" && $("playerWrap").contains(a)) { a.blur(); window.focus(); $("keyHint").style.display = "block"; }
+}, 200);
+
+/* Space で、選んだままのボタンが押されないようにする */
+document.addEventListener("keyup", (ev) => { if (ev.key === " " && ev.target.tagName === "BUTTON") ev.preventDefault(); });
+
+/* =========================================================
+   ⑤ 構成表
+   ========================================================= */
+let struct = null;
+$("loadStructBtn").onclick = () => $("loadStruct").click();
+$("loadStruct").onchange = () => readJsonFiles($("loadStruct"), (files) => {
+  const s = files[0].data;
+  if (!s.sections || !s.sections.length) { alertBox("構成表に sections がありません"); return; }
+  s.sections.sort((a, b) => a.startMs - b.startMs);
+  struct = s;
+  if (state && s.videoId && s.videoId !== state.videoId) alertBox(`構成表の動画（${s.videoId}）と、読み込んだ動画が違います`);
+  renderAll();
+});
+$("saveStruct").onclick = () => { if (struct) download((struct.videoId || "video") + "-structure.json", struct); };
+function barStarts() {
+  if (!struct) return [];
+  if (struct.bars && struct.bars.length) return struct.bars;
+  if (struct.bpm && struct.firstBeatMs !== undefined) {
+    const bar = 60000 / struct.bpm * (struct.beatsPerBar || 4), out = [];
+    const end = (player && player.durationMs) || 600000;
+    for (let t = struct.firstBeatMs; t < end; t += bar) out.push(Math.round(t));
+    return out;
+  }
+  return [];
+}
+const barAt = (t) => { const b = barStarts(); let i = -1; for (let j = 0; j < b.length && b[j] <= t + 1; j++) i = j; return i + 1; };
+const snap = (t) => {
+  if (!$("snapBar").checked) return Math.round(t);
+  const b = barStarts(); if (!b.length) return Math.round(t);
+  return b.reduce((a, x) => Math.abs(x - t) < Math.abs(a - t) ? x : a, b[0]);
+};
+const sectionIndexAt = (t) => { if (!struct) return -1; let i = -1; struct.sections.forEach((s, j) => { if (s.startMs <= t) i = j; }); return i; };
+$("splitHere").onclick = () => {
+  if (!struct) return;
+  const t = snap(clock.now()), i = sectionIndexAt(t);
+  if (struct.sections.some(s => s.startMs === t)) return;
+  const base = struct.sections[i] || { kind: "I", group: "" };
+  struct.sections.splice(i + 1, 0, { startMs: t, kind: base.kind, group: "" });
+  renderStructTable(); drawTimeline();
+};
+function renderStructTable() {
+  const tb = $("structBody");
+  $("structInfo").textContent = struct ? `${struct.title || ""}　約 ${struct.bpm} BPM${struct.shortEndMs ? `　ショートの終わり ${(struct.shortEndMs / 1000).toFixed(1)} 秒` : ""}` : "";
+  if (!struct) { tb.innerHTML = `<tr><td colspan="4" class="muted">まだ読み込んでいません</td></tr>`; return; }
+  tb.innerHTML = "";
+  struct.sections.forEach((s, i) => {
+    const tr = document.createElement("tr"); tr.dataset.i = i;
+    const bar = barAt(s.startMs);
+    tr.innerHTML = `<td>${fmt(s.startMs).slice(0, -2)}${bar ? `<br><span class="muted">${bar}小節</span>` : ""}</td>
+      <td><span class="chip" style="background:${KIND[s.kind] ? KIND[s.kind].hex : "#888"}"></span><select>${Object.entries(KIND).map(([k, v]) => `<option value="${k}"${k === s.kind ? " selected" : ""}>${v.name}</option>`).join("")}</select></td>
+      <td><input type="text" value="${s.group || ""}"></td>
+      <td><button data-act="go">▶</button> <button data-act="move" title="この区間の始まりを今の位置へ">区切り←今</button> <button data-act="del" class="danger" title="前の区間とつなぐ">×</button></td>`;
+    tr.querySelector("select").onchange = (e) => { s.kind = e.target.value; renderStructTable(); drawTimeline(); };
+    tr.querySelector("input").onchange = (e) => { s.group = e.target.value.trim(); drawTimeline(); };
+    tr.querySelector("[data-act=go]").onclick = () => { player.seek(s.startMs); player.play(); };
+    tr.querySelector("[data-act=move]").onclick = () => {
+      const t = snap(clock.now());
+      const prev = struct.sections[i - 1], next = struct.sections[i + 1];
+      if ((prev && t <= prev.startMs) || (next && t >= next.startMs)) { alertBox("前後の区切りをこえて動かせません"); return; }
+      s.startMs = t; renderStructTable(); drawTimeline();
+    };
+    tr.querySelector("[data-act=del]").onclick = () => { if (i === 0) return; struct.sections.splice(i, 1); renderStructTable(); drawTimeline(); };
+    tb.appendChild(tr);
+  });
+}
+
+/* =========================================================
+   ⑥ プレビュー
+   ========================================================= */
+let charts = [], chart = null;
+const scheduled = new Set();
+let lastPreviewT = 0;
+$("loadChartBtn").onclick = () => $("loadChart").click();
+$("loadChart").onchange = () => readJsonFiles($("loadChart"), (files) => {
+  const order = { EASY: 0, NORMAL: 1, HARD: 2 };
+  for (const f of files) {
+    if (!Array.isArray(f.data.notes)) { alertBox(f.name + " に notes がありません"); continue; }
+    charts = charts.filter(c => c.name !== f.name);
+    charts.push({ name: f.name, data: f.data });
+  }
+  charts.sort((a, b) => (order[a.data.difficulty] ?? 9) - (order[b.data.difficulty] ?? 9));
+  $("chartSelect").innerHTML = charts.map((c, i) => `<option value="${i}">${c.data.difficulty || "?"}：${c.name}</option>`).join("");
+  $("chartSelect").value = String(Math.max(0, charts.length - files.length));
+  selectChart();
+});
+$("chartSelect").onchange = selectChart;
+$("clearCharts").onclick = () => { charts = []; $("chartSelect").innerHTML = ""; selectChart(); $("vciState").textContent = ""; drawTimeline(); };
+function selectChart() {
+  const auto = autoMeta();
+  $("mTitle").placeholder = charts.length ? auto.title : "例：リズムパネル カセット / 白金ディスコ";
+  $("mDesc").placeholder = charts.length ? auto.description : "空のときは曲名から自動で入れます";
+  chart = charts[Number($("chartSelect").value)] || null;
+  scheduled.clear();
+  const st = $("chartStats");
+  if (!chart) { st.innerHTML = ""; return; }
+  const d = chart.data, n = d.notes;
+  const times = [...new Set(n.map(x => x[0]))].sort((a, b) => a - b);
+  const span = (times.at(-1) - times[0]) / 1000;
+  let minGap = Infinity; for (let i = 1; i < times.length; i++) minGap = Math.min(minGap, times[i] - times[i - 1]);
+  const warn = state && d.videoId && d.videoId !== state.videoId ? `<div>注意</div><div style="color:var(--bad)">譜面の動画（${d.videoId}）と読み込んだ動画が違います</div>` : "";
+  st.innerHTML = `<div>打点</div><div>${n.length}（同時押しをふくむ）</div><div>密度</div><div>${(times.length / Math.max(1, span)).toFixed(2)} 打/秒</div>
+    <div>最短の間隔</div><div>${isFinite(minGap) ? (minGap / 1000).toFixed(2) + " 秒" : "—"}</div><div>開始位置</div><div>${fmt(d.videoStartMs || 0)}</div>${warn}`;
+  drawTimeline();
+}
+$("previewShift").oninput = () => { $("previewShiftLabel").textContent = $("previewShift").value + " ms"; scheduled.clear(); };
+(function buildGrid() { for (let i = 1; i <= 25; i++) { const d = document.createElement("div"); d.innerHTML = `<span>${i}</span>`; $("grid").appendChild(d); } })();
+function drawGrid(t) {
+  const cells = $("grid").children;
+  const light = new Array(26).fill(0), hit = new Array(26).fill(0);
+  if (chart) {
+    const off = (chart.data.videoStartMs || 0) + Number($("previewShift").value);
+    for (const [ms, pad] of chart.data.notes) {
+      const dt = ms + off - t;
+      if (dt > 0 && dt < 700) light[pad] = Math.max(light[pad], 1 - dt / 700);       // 近づく
+      if (dt <= 0 && dt > -180) hit[pad] = Math.max(hit[pad], 1 + dt / 180);         // たたく瞬間
+    }
+  }
+  for (let p = 1; p <= 25; p++) {
+    const c = cells[p - 1];
+    if (hit[p] > 0) c.style.background = `rgba(255,255,255,${0.55 + 0.45 * hit[p]})`;
+    else if (light[p] > 0) c.style.background = `rgb(${42 + 40 * light[p]},${49 + 90 * light[p]},${64 + 170 * light[p]})`;
+    else c.style.background = "#2a3140";
+  }
+}
+function schedulePreviewClicks(t) {
+  if (!chart || !$("clickOn").checked || !player || !player.playing) return;
+  if (Math.abs(t - lastPreviewT) > 500) scheduled.clear();
+  const ctx = getCtx();
+  const off = (chart.data.videoStartMs || 0) + Number($("previewShift").value);
+  for (const [ms] of chart.data.notes) {
+    const vt = ms + off, dt = vt - t;
+    if (dt >= 0 && dt < 120 && !scheduled.has(vt)) { scheduled.add(vt); clickAt(ctx, ctx.currentTime + dt / 1000, 1800, 0.25, 0.03); }
+  }
+}
+
+/* =========================================================
+   カセット（.vci）を保存：キットの build.py を Pyodide（ブラウザで動く Python）で動かす
+   ========================================================= */
+const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
+/* build.py でカセットを作り、glTF の JSON 部分の VCAST_vci_meta だけを書きかえる（8日目の make_release.py と同じやり方） */
+const RP_BUILD_PY = `
+import json, struct
+data = rp_build.build([(c, None) for c in json.loads(rp_charts_json)], cassette=True)
+meta = json.loads(rp_meta_json)
+length = struct.unpack_from("<I", data, 12)[0]
+assert data[16:20] == b"JSON"
+gltf = json.loads(data[20:20 + length])
+m = gltf["extensions"]["VCAST_vci_meta"]
+for k in ("contactInformation", "reference", "modelDataOtherLicenseUrl", "scriptOtherLicenseUrl"):
+    if not meta.get(k): meta.pop(k, None); m.pop(k, None)
+m.update(meta)
+body = json.dumps(gltf, ensure_ascii=False, separators=(",", ":")).encode()
+body += b" " * ((4 - len(body) % 4) % 4)
+out = bytearray(data[:12]) + struct.pack("<I", len(body)) + b"JSON" + body + data[20 + length:]
+struct.pack_into("<I", out, 8, len(out))
+bytes(out)
+`;
+let pyReady = null;
+function loadScript(src) {
+  return new Promise((ok, ng) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => ng(new Error("読み込めませんでした：" + src)); document.head.appendChild(s); });
+}
+function ensurePy() {
+  if (pyReady) return pyReady;
+  pyReady = (async () => {
+    const kit = JSON.parse($("kitSources").textContent || "{}");
+    if (!kit.files || !kit.files["build.py"]) throw new Error("このページにキットのファイルが入っていません");
+    if (!window.loadPyodide) await loadScript(PYODIDE_URL + "pyodide.js");
+    const py = await loadPyodide({ indexURL: PYODIDE_URL });
+    py.FS.mkdirTree("/kit/Source");
+    for (const [name, text] of Object.entries(kit.files)) py.FS.writeFile("/kit/Source/" + name, text);
+    py.runPython("import sys\nsys.path.insert(0, '/kit/Source')\nimport build as rp_build");
+    return py;
+  })();
+  pyReady.catch(() => { pyReady = null; });
+  return pyReady;
+}
+const LICENSES = [
+  ["redistribution_prohibited", "再配布禁止"], ["cc0", "CC0（自由に使ってよい）"], ["cc_by", "CC BY（表示）"],
+  ["cc_by_nc", "CC BY-NC（表示・非営利）"], ["cc_by_sa", "CC BY-SA（表示・継承）"], ["cc_by_nc_sa", "CC BY-NC-SA（表示・非営利・継承）"],
+  ["cc_by_nd", "CC BY-ND（表示・改変禁止）"], ["cc_by_nc_nd", "CC BY-NC-ND（表示・非営利・改変禁止）"], ["other", "その他（URLで示す）"]];
+for (const id of ["mModelLic", "mScriptLic"]) $(id).innerHTML = LICENSES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+const META_KEEP = { mAuthor: "author", mContact: "contact", mReference: "reference", mModelLic: "modelLic", mScriptLic: "scriptLic", mModelUrl: "modelUrl", mScriptUrl: "scriptUrl" };
+(function restoreMeta() {
+  const m = store.get("rp-vci-meta") || {};
+  for (const [id, k] of Object.entries(META_KEEP)) if (m[k] !== undefined) $(id).value = m[k];
+  if (!m.modelLic) { $("mModelLic").value = "redistribution_prohibited"; $("mScriptLic").value = "redistribution_prohibited"; }
+  syncLicUrl();
+})();
+function syncLicUrl() {
+  $("mModelUrlBox").classList.toggle("on", $("mModelLic").value === "other");
+  $("mScriptUrlBox").classList.toggle("on", $("mScriptLic").value === "other");
+}
+$("mModelLic").onchange = $("mScriptLic").onchange = syncLicUrl;
+function songTitles() { return [...new Set(charts.map(c => c.data.title))]; }
+function autoMeta() {
+  const titles = songTitles(), video = charts.some(c => c.data.videoId);
+  const short = titles.length === 1 ? titles[0].split(" / ")[0] : `${titles.length}曲`;
+  return {
+    title: `リズムパネル カセット / ${short}`.slice(0, 64),
+    description: video
+      ? `リズムパネル用。${titles.join("、")}（EASY/NORMAL/HARD）の譜面と動画ID（音は入っていません）。ルームのWebビデオプレイヤーで動画を再生して遊びます。曲の権利は作者・権利者にあります`
+      : `リズムパネル用。${titles.join("、")}の音源と譜面`
+  };
+}
+function collectMeta() {
+  const auto = autoMeta();
+  const m = {
+    title: $("mTitle").value.trim() || auto.title,
+    version: $("mVersion").value.trim() || "1.0.0",
+    author: $("mAuthor").value.trim(),
+    contactInformation: $("mContact").value.trim(),
+    reference: $("mReference").value.trim(),
+    description: $("mDesc").value.trim() || auto.description,
+    modelDataLicenseType: $("mModelLic").value,
+    scriptLicenseType: $("mScriptLic").value,
+    scriptEnableDebugging: $("mDebug").checked
+  };
+  if (m.modelDataLicenseType === "other") m.modelDataOtherLicenseUrl = $("mModelUrl").value.trim();
+  if (m.scriptLicenseType === "other") m.scriptOtherLicenseUrl = $("mScriptUrl").value.trim();
+  const keep = {}; for (const [id, k] of Object.entries(META_KEEP)) keep[k] = $(id).value; store.set("rp-vci-meta", keep);
+  return m;
+}
+$("saveVci").onclick = async () => {
+  const st = $("vciState"), btn = $("saveVci");
+  if (!charts.length) { st.textContent = "先に譜面を読み込んでください"; return; }
+  if (!$("mAuthor").value.trim()) { st.textContent = "「VCI の情報」の作者を入れてください"; $("metaBox").open = true; $("mAuthor").focus(); return; }
+  const otherMissing = ($("mModelLic").value === "other" && !$("mModelUrl").value.trim()) || ($("mScriptLic").value === "other" && !$("mScriptUrl").value.trim());
+  if (otherMissing) { st.textContent = "ライセンスを「その他」にしたときは、URLを入れてください"; return; }
+  const meta = collectMeta();
+  btn.disabled = true;
+  try {
+    st.textContent = pyReady ? "作っています…" : "Python を準備しています…（初回は10秒ほど）";
+    const py = await ensurePy();
+    st.textContent = "作っています…";
+    py.globals.set("rp_charts_json", JSON.stringify(charts.map(c => c.data)));
+    py.globals.set("rp_meta_json", JSON.stringify(meta));
+    const out = py.runPython(RP_BUILD_PY);
+    const bytes = out.toJs(); out.destroy();
+    const ids = [...new Set(charts.map(c => c.data.videoId || "audio"))];
+    const name = (ids.length === 1 ? ids[0] : "rhythm-panel") + "-cassette.vci";
+    const blob = new Blob([bytes], { type: "application/octet-stream" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    const songs = new Set(charts.map(c => (c.data.videoSource || "") + c.data.videoId + c.data.title)).size;
+    st.textContent = `保存しました：${name}（${bytes.length.toLocaleString()} バイト、${songs}曲・${charts.length}譜面）`;
+    window.lastVciBytes = bytes;   // 確かめ用
+  } catch (e) {
+    const msg = String(e.message || e).trim().split("\n").filter(Boolean).pop();
+    st.textContent = "作れませんでした：" + msg + (/ValueError/.test(msg) ? "（譜面のどこかが決まりに合っていません。この文を Claude に見せると直してもらえます）" : "");
+  } finally { btn.disabled = false; }
+};
+
+/* =========================================================
+   表示
+   ========================================================= */
+function flash(el, color) { el.style.background = color; setTimeout(() => el.style.background = "#e9edf3", 90); }
+function flashText(el, text, color) { el.textContent = text; el.style.background = color; el.style.color = "#fff"; clearTimeout(el._t); el._t = setTimeout(() => { el.style.background = "#eef0f4"; el.style.color = ""; }, 120); }
+
+function renderStats() {
+  if (!state) return;
+  const b = state.beat.taps;
+  $("beatCount").textContent = b.length;
+  const gaps = []; for (let i = 1; i < b.length; i++) { const g = b[i] - b[i - 1]; if (g > 200 && g < 1500) gaps.push(g); }
+  $("beatBpm").textContent = gaps.length > 4 ? `約 ${Math.round(60000 / median(gaps))} BPM（Claude がもっと正確に出します）` : "—";
+  $("beatMarkers").innerHTML = state.beat.markers.length
+    ? state.beat.markers.map(m => `<span class="chip" style="background:${KIND[m[1]].hex}"></span>${fmt(m[0]).slice(0, -4)} ${KIND[m[1]].name}`).join("<br>") : "—";
+  const h = [...state.hit.taps].sort((x, y) => x - y);
+  $("hitCount").textContent = h.length;
+  if (h.length > 2) {
+    const span = (h.at(-1) - h[0]) / 1000;
+    let mg = Infinity; for (let i = 1; i < h.length; i++) mg = Math.min(mg, h[i] - h[i - 1]);
+    $("hitDensity").textContent = (h.length / span).toFixed(2) + " 打/秒";
+    $("hitMin").textContent = (mg / 1000).toFixed(2) + " 秒";
+  } else { $("hitDensity").textContent = "—"; $("hitMin").textContent = "—"; }
+  $("beatState").textContent = recording === "beat" ? "記録中（一時停止で止まります）" : "止まっています";
+  $("hitState").textContent = recording === "hit" ? "記録中（一時停止で止まります）" : "止まっています";
+  $("saveSummary").innerHTML = `<div>動画</div><div>${state.videoSource} / ${state.videoId}</div>
+    <div>ずれ</div><div>${$("tapOffset").value} ms（測った回数 ${state.calibration.length}）</div>
+    <div>1回目</div><div>拍 ${state.beat.taps.length}、区切り ${state.beat.markers.length}</div>
+    <div>2回目</div><div>タップ ${state.hit.taps.length}</div>`;
+}
+function renderAll() { renderStats(); renderCalibLog(); renderStructTable(); drawTimeline(); }
+
+function drawTimeline() {
+  const cv = $("timeline"), g = cv.getContext("2d");
+  const W = cv.width = cv.clientWidth * devicePixelRatio, H = cv.height = 92 * devicePixelRatio;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+  const r = devicePixelRatio, dur = (player && player.durationMs) || (state && state.videoDurationMs) || 180000;
+  const x = (t) => t / dur * W;
+  const rows = { s: [4, 22], b: [30, 26], h: [60, 26] };
+  // 構成表
+  if (struct) struct.sections.forEach((s, i) => {
+    const e = (struct.sections[i + 1] || { startMs: dur }).startMs;
+    g.fillStyle = (KIND[s.kind] || KIND.I).hex; g.globalAlpha = 0.85;
+    g.fillRect(x(s.startMs), rows.s[0] * r, Math.max(1, x(e) - x(s.startMs) - 1), rows.s[1] * r);
+    g.globalAlpha = 1; g.fillStyle = "#fff"; g.font = `${11 * r}px sans-serif`;
+    g.fillText((KIND[s.kind] || KIND.I).name.slice(0, 4) + (s.group ? " " + s.group : ""), x(s.startMs) + 3 * r, (rows.s[0] + 15) * r);
+  });
+  else { g.fillStyle = "#eef0f4"; g.fillRect(0, rows.s[0] * r, W, rows.s[1] * r); g.fillStyle = "#9aa3b2"; g.font = `${11 * r}px sans-serif`; g.fillText("構成表（⑤で読み込むと出ます）", 6 * r, (rows.s[0] + 15) * r); }
+  if (state) {
+    g.fillStyle = "#94a3b8";
+    for (const t of state.beat.taps) g.fillRect(x(t), rows.b[0] * r, 1 * r, rows.b[1] * r);
+    for (const [t, k] of state.beat.markers) { g.fillStyle = KIND[k].hex; g.fillRect(x(t) - r, rows.b[0] * r, 3 * r, rows.b[1] * r); }
+    const showChart = tab === "preview" && chart;
+    g.fillStyle = showChart ? "#f59e0b" : "#2f6fde";
+    const pts = showChart ? chart.data.notes.map(n => n[0] + (chart.data.videoStartMs || 0)) : state.hit.taps;
+    for (const t of pts) g.fillRect(x(t), rows.h[0] * r, 1 * r, rows.h[1] * r);
+  }
+  // 選んだ範囲
+  if (sel) { g.fillStyle = "rgba(250, 204, 21, .35)"; g.fillRect(x(sel.a), 0, Math.max(2, x(sel.b) - x(sel.a)), H); }
+  // 再生位置
+  const t = clock.now();
+  g.fillStyle = "#e11d48"; g.fillRect(x(t) - r, 0, 2 * r, H);
+}
+let drag = null;
+const tlTime = (e) => {
+  const rect = $("timeline").getBoundingClientRect();
+  const dur = (player && player.durationMs) || (state && state.videoDurationMs) || 0;
+  return Math.max(0, Math.min(dur, (e.clientX - rect.left) / rect.width * dur));
+};
+$("timeline").addEventListener("mousedown", (e) => { drag = { x: e.clientX, t: tlTime(e), moved: false }; });
+window.addEventListener("mousemove", (e) => {
+  if (!drag) return;
+  if (Math.abs(e.clientX - drag.x) > 4) drag.moved = true;
+  if (drag.moved) { const t = tlTime(e); sel = { a: Math.min(drag.t, t), b: Math.max(drag.t, t) }; renderSel(); drawTimeline(); }
+});
+window.addEventListener("mouseup", (e) => {
+  if (!drag) return;
+  if (!drag.moved) { sel = null; renderSel(); if (player) player.seek(drag.t); }
+  drag = null; drawTimeline();
+});
+function renderSel() {
+  document.querySelectorAll(".selLabel").forEach(el => el.textContent = sel ? `範囲：${fmt(sel.a).slice(0, -2)} 〜 ${fmt(sel.b).slice(0, -2)}` : "範囲：選んでいません");
+}
+
+/* 毎フレーム */
+let lastDraw = 0;
+function frame(now) {
+  const t = clock.now();
+  $("clock").textContent = fmt(t);
+  if (player && player.durationMs) $("durLabel").textContent = "／ " + fmt(player.durationMs).slice(0, -4);
+  if (struct) {
+    const i = sectionIndexAt(t), s = struct.sections[i];
+    const el = $("sectionNow");
+    el.textContent = s ? `${KIND[s.kind] ? KIND[s.kind].name : s.kind}${s.group ? "（" + s.group + "）" : ""}　${barAt(t) || "—"}小節目` : "—";
+    el.style.borderLeft = s ? `8px solid ${(KIND[s.kind] || KIND.I).hex}` : "";
+    document.querySelectorAll("#structBody tr").forEach(tr => tr.classList.toggle("cur", Number(tr.dataset.i) === i));
+  }
+  if (tab === "preview") { drawGrid(t); schedulePreviewClicks(t); }
+  lastPreviewT = t;
+  if (now - lastDraw > 100) { drawTimeline(); lastDraw = now; }
+  requestAnimationFrame(frame);
+}
+
+/* ボタン */
+$("loadVideo").onclick = loadVideo;
+$("btnPlay").onclick = () => player && player.play();
+$("btnPause").onclick = () => { recStartAt = 0; player && player.pause(); };
+$("btnHead").onclick = () => player && player.seek(0);
+$("btnBack").onclick = () => player && player.seek(Math.max(0, clock.now() - 5000));
+$("btnFwd").onclick = () => player && player.seek(clock.now() + 5000);
+$("saveTaps").onclick = () => {
+  if (!state) return; saveState();
+  const out = Object.assign({}, state, {
+    note: "時刻はすべて動画の時刻（ms）。tapOffsetMs（タップの遅れ）はまだ引いていない。beat.markers の種類：I=前奏・間奏・後奏、A=Aメロ、B=Bメロ、S=サビ、C=そのほか",
+    savedAt: new Date().toISOString()
+  });
+  out.beat = { taps: [...state.beat.taps].sort((a, b) => a - b), markers: [...state.beat.markers].sort((a, b) => a[0] - b[0]) };
+  out.hit = { taps: [...state.hit.taps].sort((a, b) => a - b) };
+  download(state.videoId + "-taps.json", out);
+};
+$("loadTapsBtn").onclick = () => $("loadTaps").click();
+$("loadTaps").onchange = () => readJsonFiles($("loadTaps"), (files) => {
+  const d = files[0].data;
+  if (d.format !== "rhythm-panel-taps") { alertBox("タップの記録ファイルではありません"); return; }
+  state = Object.assign(emptyState(d.videoSource, d.videoId), d);
+  $("tapOffset").value = d.tapOffsetMs || 0;
+  saveState(); renderAll();
+});
+$("clearAll").onclick = (e) => {
+  const b = e.currentTarget;
+  if (!state) return;
+  if (b.dataset.armed !== "1") { b.dataset.armed = "1"; $("clearState").textContent = "もう一度押すと消えます"; setTimeout(() => { b.dataset.armed = ""; $("clearState").textContent = ""; }, 3000); return; }
+  b.dataset.armed = ""; $("clearState").textContent = "消しました";
+  store.del(stateKey(state)); state = emptyState(state.videoSource, state.videoId); renderAll();
+};
+window.addEventListener("resize", drawTimeline);
+
+/* はじまり */
+if (/[?&]mock=1/.test(location.search)) $("videoInput").value = "mock";
+state = emptyState("none", "none");
+renderAll();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

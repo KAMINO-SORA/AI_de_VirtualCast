@@ -1,0 +1,69 @@
+{
+ "title": "世界の選択 - Freedom Paradise- / 暁Records",
+ "bpm": 172.04,
+ "bpmRange": [
+  169.2,
+  174.2
+ ],
+ "tapEvery": 2,
+ "firstBarBeat": 0,
+ "firstBarMs": 3983,
+ "tapOffsetMs": 61,
+ "hitBiasMs": 20,
+ "hits": 397,
+ "userDoubles": [
+  30794,
+  51720,
+  52243,
+  52945,
+  71284
+ ],
+ "sections": [
+  "はじめ〜 前奏・間奏・後奏",
+  "1小節〜 サビ（S）",
+  "17小節〜 前奏・間奏・後奏",
+  "21小節〜 Aメロ（A）",
+  "37小節〜 Bメロ（B）",
+  "49小節〜 そのほか",
+  "57小節〜 サビ（S）",
+  "73小節〜 そのほか",
+  "83小節〜 前奏・間奏・後奏"
+ ],
+ "sameMelody": [
+  "57小節から16小節 ＝ 1小節からと同じ"
+ ],
+ "durationMs": 147190,
+ "shortEndMs": 104395,
+ "levels": [
+  {
+   "level": "EASY",
+   "notes": 152,
+   "times": 152,
+   "doubles": 0,
+   "density": 1.07,
+   "min_gap": 691,
+   "problems": [],
+   "n_problems": 0
+  },
+  {
+   "level": "NORMAL",
+   "notes": 279,
+   "times": 255,
+   "doubles": 24,
+   "density": 1.8,
+   "min_gap": 345,
+   "problems": [],
+   "n_problems": 0
+  },
+  {
+   "level": "HARD",
+   "notes": 465,
+   "times": 422,
+   "doubles": 43,
+   "density": 2.98,
+   "min_gap": 172,
+   "problems": [],
+   "n_problems": 0
+  }
+ ]
+}

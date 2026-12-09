@@ -1,0 +1,51 @@
+{
+ "bpm": 117.0,
+ "bpmRange": [
+  109.9,
+  123.0
+ ],
+ "firstBarMs": 2165,
+ "tapOffsetMs": 50,
+ "hitBiasMs": 11,
+ "hits": 789,
+ "slots": 813,
+ "userDoubles": [
+  168831,
+  266307,
+  266829
+ ],
+ "durationMs": 270329,
+ "shortEndMs": 94464,
+ "levels": [
+  {
+   "level": "EASY",
+   "notes": 259,
+   "times": 259,
+   "doubles": 0,
+   "density": 0.97,
+   "min_gap": 766,
+   "problems": [],
+   "n_problems": 0
+  },
+  {
+   "level": "NORMAL",
+   "notes": 501,
+   "times": 456,
+   "doubles": 45,
+   "density": 1.72,
+   "min_gap": 498,
+   "problems": [],
+   "n_problems": 0
+  },
+  {
+   "level": "HARD",
+   "notes": 883,
+   "times": 813,
+   "doubles": 70,
+   "density": 3.06,
+   "min_gap": 244,
+   "problems": [],
+   "n_problems": 0
+  }
+ ]
+}

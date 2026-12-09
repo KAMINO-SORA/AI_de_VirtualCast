@@ -1,0 +1,46 @@
+リズムパネル 譜面づくり（AIを使ってVirtualCastを使いこなす Advent Calendar 2026　9日目）
+作者：かみのそら（https://github.com/KAMINO-SORA）
+
+■ ライセンス
+- キット（kit/day09/ の README.md・chart-rules.md・taps_to_chart.py）：MIT-0
+  https://opensource.org/license/MIT-0
+- タップ記録ページ「Rhythm Panel Chart Studio」（tap-page/index.html）：MIT-0
+  ページの中に、リズムパネル制作キットの build.py と Lua（MIT-0、作者：かみのそら）が入っています。
+  「カセット（.vci）を保存」では、Pyodide（MPL-2.0、https://pyodide.org/）を cdn.jsdelivr.net から読み込みます。Pyodide はこのライセンスの対象外です。
+- 例のカセット（examples/ の .vci）の3Dモデル・Luaスクリプト：CC0 1.0
+  https://creativecommons.org/publicdomain/zero/1.0/deed.ja
+- 譜面・構成表・タップの記録のデータ（examples/ の .json）：CC0 1.0
+
+自由にコピー・改造・再配布して使ってください（連絡は不要です）。
+作者が推奨・関与しているかのような表示はご遠慮ください。内容は無保証です。
+
+MIT-0 の全文：
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+■ 例のカセット・譜面の曲について
+- カセットと譜面に入っているのは、譜面（打点の時刻と場所）と動画IDだけです。動画・音は入っていません。
+- 遊ぶときは、ルームの Webビデオプレイヤーで元の動画を再生します。
+- 曲・動画の権利は、それぞれの作者・権利者にあります。CC0 は、わたしが作った譜面のデータにだけ付けています。
+- 収録している動画
+  ニコニコ動画：sm25153892（世界の選択 - Freedom Paradise- / 暁Records）
+  YouTube：U9n0k8Zj0c8（白金ディスコ【ゆっくりが歌う】【cover】 / くにおくん / 音楽）
+
+■ 楽曲の利用について
+VirtualCast 公式の「バーチャルキャストでの楽曲利用について」
+（https://virtualcast.jp/guide/article/music-usage/）では、動画プレイヤーで YouTube やニコニコ動画の動画を再生することは申請不要とされています（2026年12月時点）。
+わたしはこれをもとに、このカセットは申請なしで遊べると考えていますが、断定はできません。
+
+■ そのほか
+- 「VirtualCast」「YouTube」「ニコニコ動画」は各社の商標です。
+- わたしは法律の専門家ではありません。
