@@ -1,0 +1,21 @@
+Day10TrophySample
+作者：かみのそら（KAMINO-SORA）
+
+■ ライセンス
+- 3Dモデル（Trophy.fbx）・画像（trophy_colors.png、wappen.png）：CC0 1.0
+  https://creativecommons.org/publicdomain/zero/1.0/deed.ja
+- 説明の文（README.md）：MIT-0
+  https://opensource.org/license/MIT-0
+
+自由にコピー・改造・再配布・販売して使ってください（連絡は不要です）。
+作者が推奨・関与しているかのような表示はご遠慮ください。内容は無保証です。
+
+■ ロゴの画像（wappen.png）の文字に使ったフォント
+画像の中の文字は、次のフォントで書いて画像にしたものです。フォントのファイルそのものは入っていません。
+- 「かみのそら」：Dela Gothic One（SIL Open Font License 1.1）
+- 「KAMINO SORA」：Orbitron（SIL Open Font License 1.1）
+SIL Open Font License 1.1：https://openfontlicense.org/
+
+■ 注意
+- 「VirtualCast」の名前やロゴの使用を許可するものではありません。
+- 他の方の素材に差しかえて使うときは、その素材の規約に従ってください。

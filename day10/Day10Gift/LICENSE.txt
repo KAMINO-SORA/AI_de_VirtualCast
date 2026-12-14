@@ -1,0 +1,23 @@
+Day10Gift
+作者：かみのそら（KAMINO-SORA）
+
+■ ライセンス
+- VCI（vci/Day10Gift.vci、vci/Day10Gift_Solo.vci）・3Dモデル・画像：CC0 1.0
+  https://creativecommons.org/publicdomain/zero/1.0/deed.ja
+- Lua（lua/main.lua）・説明の文（README.md）：MIT-0
+  https://opensource.org/license/MIT-0
+- Day10TrophySample/ は、中の LICENSE.txt に従います（モデル・画像は CC0 1.0）
+
+自由にコピー・改造・再配布・販売して使ってください（連絡は不要です）。
+作者が推奨・関与しているかのような表示はご遠慮ください。内容は無保証です。
+
+■ ロゴの画像の文字に使ったフォント
+ロゴの画像の中の文字は、次のフォントで書いて画像にしたものです。フォントのファイルそのものは入っていません。
+- 「かみのそら」：Dela Gothic One（SIL Open Font License 1.1）
+- 「KAMINO SORA」：Orbitron（SIL Open Font License 1.1）
+SIL Open Font License 1.1：https://openfontlicense.org/
+
+■ 注意
+- 「VirtualCast」の名前やロゴの使用を許可するものではありません。
+- VirtualCastToolKit・UniVCI はここには入っていません。公式ページ（https://developer.virtualcast.jp/vctk/）から入手してください。
+- 他の方の素材に差しかえて使うときは、その素材の規約に従ってください。
