@@ -31,7 +31,7 @@ public static class Test11GiftBuilder
     private const string SeasonStart = "2026-12-15";          // 日本時間 0:00 から
     private const string SeasonEnd = "2027-03-14";            // 日本時間 23:59 まで
     private const string Promo = "このトロフィーをルームに置いて USE すると、ここに名前がのります";
-    private const string Version = "1.2";
+    private const string Version = "1.0";
     private static readonly VciMetaLicenseType License = VciMetaLicenseType.CC0;
 
     private const string Folder = "Assets/Test11Gift";
@@ -46,7 +46,7 @@ public static class Test11GiftBuilder
     private const string Description =
         "配信者さんへの応援のしるしに置く設置型ギフトです（" + SeasonName + "：" + SeasonStart + "〜" + SeasonEnd + "）。" +
         "置いたトロフィーを持って USE すると、あなたのトロフィーになり、応援した人として記録されます（1人は何個置いても1人）。" +
-        "人数が増えるとトロフィーが木→銅→銀→金に変わり、金になると手につけられる金の星が使えます。" +
+        "人数が増えるとトロフィーが木→銅→銀→金に変わります。50人になると、配信者さんは手につけられる金の星が使えます。" +
         "配信者さんのルームでは看板になり、名前（新しい順に10人）・人数・盾が並びます。配信に映るので、名前を出してよいときだけ USE してください。" +
         "配信者さんは数えません。シーズンが終わると名乗れません。ルーム専用。" +
         "形・画像・音：かみのそら（CC0）。エフェクト：Effekseer のサンプル foot_smoke3（BrokenDesk、CC0）・Benediction（日陰者ピエール、CC0）。" +
@@ -606,7 +606,6 @@ public static class Test11GiftBuilder
 
     // ───────────────────────── 写真（見た目の確認とサムネイル）─────────────────────────
 
-    [MenuItem("Test11/1. 写真を撮る（見た目の確認・サムネイル）")]
     // 当たり判定の箱を、半透明の赤い箱で見せた写真（確かめ用。.vci には入らない）
     [MenuItem("Test11/5. 当たり判定の写真を撮る（確かめ用）")]
     public static void ShootHitBoxes()
@@ -658,6 +657,8 @@ public static class Test11GiftBuilder
         catch (Exception e) { Debug.LogException(e); }
     }
 
+    // キットの例では、この MenuItem が上の ShootHitBoxes に付いていたので、ここへ移した（2026-12-15 に直した）
+    [MenuItem("Test11/1. 写真を撮る（見た目の確認・サムネイル）")]
     public static void TakeShots()
     {
         try
@@ -682,6 +683,10 @@ public static class Test11GiftBuilder
             gift.Find("HintTrophyGroup").gameObject.SetActive(false);
             gift.Find("CheckGroup").gameObject.SetActive(false);
             foreach (var n in SwitchNames) root.transform.Find(n).gameObject.SetActive(false);
+            // 盾と金の星はトロフィーの手前に立ってしまい、トロフィーが写らなかったので隠す（2026-12-15 に直した）。
+            // 金の星は配信者の看板の側だけに出す（仕様書 8章）ので、トロフィーの写真には入れない
+            for (var i = 3; i <= 5; i++) root.transform.Find("Shield" + i).gameObject.SetActive(false);
+            star.gameObject.SetActive(false);
             var kinds = new[] { "Wood", "Bronze", "Silver", "Gold" };
             var labels = new[] { "応援者\nNo.003", "応援者\nNo.012", "応援者\nNo.027", "応援者\nNo.051" };
             for (var k = 0; k < kinds.Length; k++)

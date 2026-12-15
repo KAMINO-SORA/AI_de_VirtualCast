@@ -19,7 +19,7 @@ Qiitaのアドベントカレンダー「[AIを使ってVirtualCastを使いこ�
 | 8日目 | [day08](day08) | [記事](https://qiita.com/KAMINO-SORA/items/d2df5b5994da0f335ff6) | 音ゲーVCI「リズムパネル」。本体（RhythmPanel.vci）と、曲を足すカセット3つ（オリジナル曲・YouTube・ニコニコ動画）。説明（README.md）、ライセンスと曲の権利の説明（LICENSE.txt） |
 | 9日目 | [day09](day09) | [記事](https://qiita.com/KAMINO-SORA/items/e5389f4f0ed05fe76e11) | 好きな曲の譜面とカセットを作る「譜面づくり」。9日目のキット（day09-kit.zip：README・譜面の決まり・タップの記録から譜面を作るプログラム）、タップ記録ページ「[Rhythm Panel Chart Studio](https://rhythm-panel-studio.kamino-sora.workers.dev/)」のソース（tap-page/index.html）、例の譜面とカセット2つ（ニコニコ動画 sm25153892・YouTube U9n0k8Zj0c8）、ライセンスと曲の権利の説明（LICENSE.txt） |
 | 10日目 | [day10](day10) | [記事](https://qiita.com/KAMINO-SORA/items/2c9e451101193dc862a2) | 配信者さんへの設置型ギフト「応援トロフィー」。公開用（Day10Gift.vci、かみのそら向け）と確かめ用（Day10Gift_Solo.vci）、main.lua、見本の材料（Day10TrophySample.zip：トロフィーの形・色・ロゴの画像）、説明（README.md）、ライセンス（LICENSE.txt） |
-| 11日目 | [day11](day11) | 【TODO：記事のリンク】 | 応援が増えるほど盛り上がる設置型ギフト（シーズン制）。11日目のキット（day11-kit.zip：仕様書・知識ファイル・動いた例の main.lua と組み立てプログラム）、見た目の材料（Day11ShieldSample.zip：盾・木のトロフィー・金の星・ファンファーレ・Effekseer 公式サンプルのエフェクト2つ）、説明（Day11Gift/README.md）、ライセンス（Day11Gift/LICENSE.txt） |
+| 11日目 | [day11](day11) | 【TODO：記事のリンク】 | 応援が増えるほど盛り上がる設置型ギフト「応援トロフィー 2026冬」（シーズン制）。公開用（Day11Gift.vci、かみのそら向け）と確かめ用（Day11Gift_Solo.vci）、main.lua、11日目のキット（day11-kit.zip：仕様書・知識ファイル・動いた例の main.lua と組み立てプログラム）、見た目の材料（Day11ShieldSample.zip：盾・木のトロフィー・金の星・ファンファーレ・Effekseer 公式サンプルのエフェクト2つ）、まとめてダウンロード（Day11Gift.zip）、説明（Day11Gift/README.md）、ライセンス（Day11Gift/LICENSE.txt） |
 
 - `images` フォルダは、配布物ではなく、記事の画像の置き場所です（`images/day10/` のように日ごとに分けています）
 - それぞれのフォルダに、zip（まとめてダウンロードする用）と、zipを展開したもの（ブラウザで読む用）を置いています

@@ -3,6 +3,10 @@
 「[AIを使ってVirtualCastを使いこなす Advent Calendar 2026](https://qiita.com/advent-calendar/2026/virtualcast-ai)」11日目の配布物です。
 記事：【TODO：記事のリンク】
 
+VirtualCast の商品ページ（どちらも 0 VCC）
+- [応援トロフィー 2026冬](https://virtualcast.jp/products/0cea344ea85babed9d30c50e4432b8f64d3072278f4a4567031d3baea45b85fc)（公開版）
+- [応援トロフィー 2026冬（ソロ確認）](https://virtualcast.jp/products/0c570c4ad1e645b8954299dd0f86e250d0dad3d4f9253dedd697c7588b1cb79d)（アカウント1つで全部の段階を見られる版）
+
 10日目の設置型ギフト（応援トロフィー）を土台にして、**置いてくれた人が増えるほど演出やできることが増え、3か月ごとのシーズンで区切る**設置型ギフトを、Claude（AI）と作るためのキットと材料です。
 
 - 人数で 木 → 銅 → 銀 → 金 に変わるトロフィー（買った人のルーム）
@@ -17,6 +21,9 @@
 
 | フォルダ・ファイル | 中身 | まとめてダウンロード |
 |---|---|---|
+| `vci/Day11Gift.vci` | 公開用の .vci（かみのそら向け。配信者のIDに、かみのそらのIDが入っています） | [Day11Gift.zip](../Day11Gift.zip) |
+| `vci/Day11Gift_Solo.vci` | ソロ確認版（人数・日付・姿のスイッチつき。配信者も人数に数える。看板が50人になったときの姿を、アカウント1つで見られる見本） | 同上 |
+| `lua/main.lua` | VCI のスクリプト（いちばん上の8行は、組み立てプログラムが版ごとに書きかえます） | 同上 |
 | `kit/day11/` | 11日目のキット：仕様書（season-gift-spec.md）、知識ファイル（season-gift-knowledge.md）、動いた例（examples/：main.lua・組み立てプログラム）、README | [day11-kit.zip](../day11-kit.zip) |
 | `Day11ShieldSample/` | 見た目の材料：盾（銅・銀・金）、木のトロフィー（TrophyWood.fbx・木目）、金の星、ファンファーレの音、エフェクト2つ（Effekseer 公式サンプル、CC0） | [Day11ShieldSample.zip](../Day11ShieldSample.zip) |
 
@@ -33,7 +40,8 @@
 
 ## 気をつけること
 
-- examples の ID は「＜あなたのID＞」にしてあります。仕様書に書いた自分のIDで、Claude が書きかえます
+- `vci/` の .vci は、かみのそら向けです。自分のギフトにするときは、記事のとおりに自分のIDを入れて作ってください
+- examples と lua の ID は「＜あなたのID＞」にしてあります。仕様書に書いた自分のIDで、Claude が書きかえます
 - 看板には、名乗った人の表示名が出ます。ストアの説明に書いてください
 - エフェクトを使うときは、VCI とストアの説明に「Effekseer」「BrokenDesk」「日陰者ピエール」の名前を書いてください（Effekseer 公式のお願い）
 - 盾・トロフィーに、ほかの会社のロゴや実在の賞の名前は入れないでください
