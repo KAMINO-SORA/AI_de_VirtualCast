@@ -1,0 +1,28 @@
+Day11Gift
+作者：かみのそら（KAMINO-SORA）
+
+■ ライセンス
+- キット（kit/day11/ の文章、examples/ の Lua・C#・設定）・説明の文（README.md）：MIT-0
+  https://opensource.org/license/MIT-0
+- Day11ShieldSample/ は、中の LICENSE.txt に従います（3Dモデル・画像・音は CC0 1.0）
+  https://creativecommons.org/publicdomain/zero/1.0/deed.ja
+
+自由にコピー・改造・再配布・販売して使ってください（連絡は不要です）。
+作者が推奨・関与しているかのような表示はご遠慮ください。内容は無保証です。
+
+■ エフェクト（Day11ShieldSample/Effects/）：作者は、かみのそら ではありません
+- foot_smoke3：「MAGICAL×SPIRAL エフェクト」、作者：BrokenDesk、CC0
+- Benediction：「ピエールエフェクトvol.2」、作者：日陰者ピエール、CC0
+- 根拠：Effekseer 公式サイト「サンプルエフェクト」 https://effekseer.github.io/jp/contribute.html （2026-12-15 に確認）
+- 使うときは「Effekseer」と投稿者の名前を書いてください（Effekseer 公式のお願い）
+
+■ ロゴの画像の文字に使ったフォント
+ロゴの画像（wappen.png）の中の文字は、次のフォントで書いて画像にしたものです。フォントのファイルそのものは入っていません。
+- 「かみのそら」：Dela Gothic One（SIL Open Font License 1.1）
+- 「KAMINO SORA」：Orbitron（SIL Open Font License 1.1）
+SIL Open Font License 1.1：https://openfontlicense.org/
+
+■ 注意
+- 「VirtualCast」の名前やロゴの使用を許可するものではありません。
+- VirtualCastToolKit・UniVCI・Effekseer はここには入っていません。公式ページ（https://developer.virtualcast.jp/vctk/）から入手してください。
+- 他の方の素材に差しかえて使うときは、その素材の規約に従ってください。

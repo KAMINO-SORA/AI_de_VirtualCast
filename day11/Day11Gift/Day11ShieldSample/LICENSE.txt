@@ -1,0 +1,36 @@
+Day11ShieldSample
+作者：かみのそら（KAMINO-SORA）
+
+■ ライセンス
+- 3Dモデル（Shield.fbx、TrophyWood.fbx、GoldStar.fbx）・画像（shield_bronze.png、shield_silver.png、shield_gold.png、trophy_wood.png、gold_star.png、wappen.png）・音（fanfare.wav）：CC0 1.0
+  https://creativecommons.org/publicdomain/zero/1.0/deed.ja
+- 説明の文（README.md）：MIT-0
+  https://opensource.org/license/MIT-0
+
+自由にコピー・改造・再配布・販売して使ってください（連絡は不要です）。
+作者が推奨・関与しているかのような表示はご遠慮ください。内容は無保証です。
+
+■ もとにしたもの
+- TrophyWood.fbx は、同じ作者の Day10TrophySample の Trophy.fbx（CC0）の、画像の貼り方（UV）を変えたものです。
+- wappen.png は、Day10TrophySample の wappen.png（CC0）と同じものです。
+- 盾・木目の画像・金の星・音は、すべてプログラムで作りました。ほかの方の素材や曲は使っていません。
+
+■ エフェクト（Effects フォルダ）：作者は、かみのそら ではありません
+- Effects/foot_smoke3/：「MAGICAL×SPIRAL エフェクト」の foot_smoke3。作者：BrokenDesk。CC0
+- Effects/Benediction/：「ピエールエフェクトvol.2」の Benediction（簡易祝福エフェクト）。作者：日陰者ピエール。CC0
+- 根拠：Effekseer 公式サイト「サンプルエフェクト」 https://effekseer.github.io/jp/contribute.html （2026-12-15 に確認）。
+  「投稿されたエフェクト」の欄は CC-0 で提供と書かれています。zip の中にはライセンスのファイルはありませんでした。
+- 同じページに「使用した場合は Effekseer と投稿者の名前を記述してほしい」というお願いがあります。
+  VCI の説明文やストアの説明に「Effekseer」「BrokenDesk」「日陰者ピエール」の名前を書いてください。
+- 変えたところ：.efkefc（Effekseer 1.7.3）で保存しなおしました。Benediction は、歪みの部品「Blur」を取りのぞきました。
+
+■ ロゴの画像（wappen.png）の文字に使ったフォント
+画像の中の文字は、次のフォントで書いて画像にしたものです。フォントのファイルそのものは入っていません。
+- 「かみのそら」：Dela Gothic One（SIL Open Font License 1.1）
+- 「KAMINO SORA」：Orbitron（SIL Open Font License 1.1）
+SIL Open Font License 1.1：https://openfontlicense.org/
+
+■ 注意
+- 「VirtualCast」の名前やロゴの使用を許可するものではありません。
+- 実在の会社・サービスのロゴや賞の名前を入れて、公式の賞と見まちがえられるようにしないでください。
+- 他の方の素材に差しかえて使うときは、その素材の規約に従ってください。

@@ -1,0 +1,23 @@
+{
+    "name": "Test11Gift.Editor",
+    "rootNamespace": "",
+    "references": [
+        "VCI",
+        "UniVCI.Editor",
+        "UniGLTF",
+        "UniGLTF.UniUnlit",
+        "Unity.TextMeshPro",
+        "Effekseer"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
